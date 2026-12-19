@@ -1,6 +1,6 @@
 # Keeps the GitHub Actions used in .github/workflows current: Dependabot opens a pull request
 # when a new version is out, and the Build workflow checks that the app still builds.
-# The app itself has no packages to update.
+# The app's one package, Sparkle, is pinned in project.yml (XcodeGen), which Dependabot can't read; it is checked by hand before each release.
 version: 2
 updates:
   - package-ecosystem: github-actions
