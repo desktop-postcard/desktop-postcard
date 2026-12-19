@@ -22,5 +22,5 @@ Only the latest release gets fixes. Updating to it is the way to get them.
 
 - The app runs in the macOS App Sandbox with one permission, outgoing network connections, plus the exception Sparkle needs to reach its own installer. It can't read your files or reach anything else on your Mac.
 - Updates are signed with an EdDSA key and checked against the public key built into the app, on top of Apple's Developer ID signature and notarization.
-- It connects only over https: to the Windows Spotlight and Bing image services and the image links they return, and once a day to desktoppostcard.com and GitHub for updates.
+- It connects only over https: to the Windows Spotlight and Bing image services and the image links they return, once a day to desktoppostcard.com to check for updates, and to GitHub only to download one.
 - It keeps the last few downloaded images in its own sandboxed folder and deletes older ones.
