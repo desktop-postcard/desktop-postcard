@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Desktop Postcard version
+      description: Select the app in Finder, then File → Get Info.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu → About This Mac.
+      placeholder: "15.5, 26.1, etc."
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      # Not required: GitHub preselects the first option of a required dropdown.
+      options:
+        - Spotlight
+        - Bing
+        - Both
+  - type: input
+    id: displays
+    attributes:
+      label: Displays
+      description: How many displays, and whether one is the Mac's built-in display. Optional.
+      placeholder: "Built-in display plus one external"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Steps that make it happen again help most.
+      placeholder: |
+        1. Chose Next Image
+        2. Switched to another Space
+        Expected: ...
+        Instead: ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send
+      options:
+        - label: I checked that this isn't already reported.
+          required: true

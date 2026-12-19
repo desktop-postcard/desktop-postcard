@@ -1,0 +1,28 @@
+{
+  "images": [
+    {
+      "startdate": "20260103",
+      "urlbase": "/th?id=OHR.SampleTrain_EN-US0000000011",
+      "copyright": "A train crossing a snowy bridge, Example Prefecture (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleTrain",
+      "title": "Train in the snow",
+      "wp": true
+    },
+    {
+      "startdate": "20260102",
+      "urlbase": "/th?id=OHR.SampleRiver_EN-US0000000012",
+      "copyright": "Old town and river, Sample City (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleRiver",
+      "title": "Bridges over the river",
+      "wp": true
+    },
+    {
+      "startdate": "20260101",
+      "urlbase": "/th?id=OHR.SampleForest_EN-US0000000013",
+      "copyright": "A misty forest, Example Mountains (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleForest",
+      "title": "Into the woods",
+      "wp": true
+    }
+  ]
+}

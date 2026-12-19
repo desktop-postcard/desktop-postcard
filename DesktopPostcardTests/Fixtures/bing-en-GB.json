@@ -1,0 +1,44 @@
+{
+  "images": [
+    {
+      "startdate": "20260104",
+      "urlbase": "/th?id=OHR.SampleHarbor_EN-GB0000000021",
+      "copyright": "Boats in a small harbour, Example Coast (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleHarbor",
+      "title": "Harbour at dawn",
+      "wp": true
+    },
+    {
+      "startdate": "20260103",
+      "urlbase": "/th?id=OHR.SampleTrain_EN-GB0000000022",
+      "copyright": "A train crossing a snowy bridge, Example Prefecture (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleTrain",
+      "title": "Train in the snow",
+      "wp": true
+    },
+    {
+      "startdate": "20260102",
+      "urlbase": "/th?id=OHR.SampleRiver_EN-GB0000000023",
+      "copyright": "Old town and river, Sample City (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleRiver",
+      "title": "Bridges over the river",
+      "wp": true
+    },
+    {
+      "startdate": "20260101",
+      "urlbase": "/th?id=OHR.SampleForest_EN-GB0000000024",
+      "copyright": "A misty forest, Example Mountains (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleForest",
+      "title": "Into the woods",
+      "wp": true
+    },
+    {
+      "startdate": "20251231",
+      "urlbase": "/th?id=OHR.SampleShrine_EN-GB0000000025",
+      "copyright": "A shrine among trees, Example Town (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleShrine",
+      "title": "A quiet shrine",
+      "wp": true
+    }
+  ]
+}

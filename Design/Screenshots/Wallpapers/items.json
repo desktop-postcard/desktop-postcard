@@ -1,0 +1,7 @@
+[
+  { "id": "river", "file": "river.jpg", "title": "Boats at the river landing", "caption": "Sierpe, Costa Rica", "copyright": "© Desktop Postcard" },
+  { "id": "sea", "file": "sea.jpg", "title": "Wake at sea", "caption": "Caribbean Sea, off Grand Cayman", "copyright": "© Desktop Postcard" },
+  { "id": "icebergs", "file": "icebergs.jpg", "title": "Iceberg lagoon", "caption": "Jökulsárlón, Iceland", "copyright": "© Desktop Postcard" },
+  { "id": "balloon", "file": "balloon.jpg", "title": "Balloon over the fields", "caption": "Enumclaw, Washington", "copyright": "© Desktop Postcard" },
+  { "id": "oaks", "file": "oaks.jpg", "title": "Avenue of oaks", "caption": "Vacherie, Louisiana", "copyright": "© Desktop Postcard" }
+]

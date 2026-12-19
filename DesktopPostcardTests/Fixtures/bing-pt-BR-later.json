@@ -1,0 +1,28 @@
+{
+  "images": [
+    {
+      "startdate": "20260110",
+      "urlbase": "/th?id=OHR.SampleRiver_PT-BR0000000051",
+      "copyright": "Cidade antiga e rio, Cidade Exemplo (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleRiver",
+      "title": "Pontes sobre o rio",
+      "wp": true
+    },
+    {
+      "startdate": "20260110",
+      "urlbase": "/th?id=OHR.SampleBeach_PT-BR0000000052",
+      "copyright": "Uma praia ao entardecer, Costa Exemplo (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleBeach",
+      "title": "Praia ao entardecer",
+      "wp": true
+    },
+    {
+      "startdate": "20260109",
+      "urlbase": "/th?id=OHR.SampleTrain_PT-BR0000000053",
+      "copyright": "Um trem numa ponte com neve, Prefeitura Exemplo (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleTrain",
+      "title": "Trem na neve",
+      "wp": true
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+name: Update feed
+
+# Signs the release zip with the Sparkle key, writes appcast.xml and attaches it
+# to the release; the website then serves it at desktoppostcard.com/appcast.xml.
+# Called by release.yml after the release is published. Without a version
+# (from build.yml, or run by hand) it is a test: it signs a dummy zip with a
+# throwaway key, then with the real key if the secret is there, and publishes nothing.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: false
+  workflow_dispatch:
+
+# Permissions come from the caller: release.yml grants contents and actions write.
+
+env:
+  SPARKLE_VERSION: "2.11.0"
+  SPARKLE_SHA256: 34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e
+
+jobs:
+  appcast:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || github.ref }}
+
+      - name: Get Sparkle's signing tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$SPARKLE_VERSION" -R sparkle-project/Sparkle \
+            -p "Sparkle-$SPARKLE_VERSION.tar.xz" -D "$RUNNER_TEMP"
+          echo "$SPARKLE_SHA256  $RUNNER_TEMP/Sparkle-$SPARKLE_VERSION.tar.xz" | shasum -a 256 -c -
+          mkdir "$RUNNER_TEMP/sparkle"
+          tar -xJf "$RUNNER_TEMP/Sparkle-$SPARKLE_VERSION.tar.xz" -C "$RUNNER_TEMP/sparkle"
+          echo "SPARKLE_BIN=$RUNNER_TEMP/sparkle/bin" >> "$GITHUB_ENV"
+
+      - name: Write the feed for the release
+        if: inputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "::error::The SPARKLE_PRIVATE_KEY secret is missing, so this release has no update feed."
+            exit 1
+          fi
+          export SPARKLE_PUBLIC_KEY=$(sed -n 's/.*SPARKLE_PUBLIC_KEY: "\(.*\)"/\1/p' project.yml)
+          ZIP="DesktopPostcard-$VERSION.zip"
+          gh release download "v$VERSION" -p "$ZIP"
+          scripts/appcast.sh "$VERSION" "$ZIP" "$SPARKLE_BIN/sign_update" appcast.xml
+          gh release upload "v$VERSION" appcast.xml --clobber
+          # Rebuild the website so it serves the new feed.
+          if gh workflow view website.yml > /dev/null 2>&1; then
+            gh workflow run website.yml --ref main
+          else
+            echo "::warning::No website workflow yet; desktoppostcard.com/appcast.xml is not updated."
+          fi
+
+      - name: Test with a throwaway key
+        if: ${{ !inputs.version }}
+        run: |
+          ACCOUNT="ci-throwaway-$GITHUB_RUN_ID"
+          "$SPARKLE_BIN/generate_keys" --account "$ACCOUNT" > /dev/null
+          "$SPARKLE_BIN/generate_keys" --account "$ACCOUNT" -x "$RUNNER_TEMP/key"
+          export SPARKLE_PRIVATE_KEY=$(cat "$RUNNER_TEMP/key")
+          export SPARKLE_PUBLIC_KEY=$("$SPARKLE_BIN/generate_keys" --account "$ACCOUNT" -p)
+          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
+          head -c 100000 /dev/urandom > "DesktopPostcard-$VERSION.zip"
+          scripts/appcast.sh "$VERSION" "DesktopPostcard-$VERSION.zip" "$SPARKLE_BIN/sign_update" appcast.xml
+          cat appcast.xml
+          xmllint --noout appcast.xml
+
+          # A key that doesn't match must be refused.
+          "$SPARKLE_BIN/generate_keys" --account "$ACCOUNT-other" > /dev/null
+          export SPARKLE_PUBLIC_KEY=$("$SPARKLE_BIN/generate_keys" --account "$ACCOUNT-other" -p)
+          if scripts/appcast.sh "$VERSION" "DesktopPostcard-$VERSION.zip" "$SPARKLE_BIN/sign_update" bad.xml; then
+            echo "::error::appcast.sh accepted a signature from the wrong key"
+            exit 1
+          fi
+          echo "Wrong key refused, as it should be."
+          rm -f "$RUNNER_TEMP/key"
+
+      # Signs the dummy zip with the real key too, so a wrong or broken secret
+      # shows up here instead of at release time. Nothing is published.
+      - name: Check the real key
+        if: ${{ !inputs.version }}
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "::notice::No SPARKLE_PRIVATE_KEY secret here; skipped the real key check."
+            exit 0
+          fi
+          export SPARKLE_PUBLIC_KEY=$(sed -n 's/.*SPARKLE_PUBLIC_KEY: "\(.*\)"/\1/p' project.yml)
+          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)
+          scripts/appcast.sh "$VERSION" "DesktopPostcard-$VERSION.zip" "$SPARKLE_BIN/sign_update" real.xml
+          echo "The SPARKLE_PRIVATE_KEY secret matches the public key in project.yml."

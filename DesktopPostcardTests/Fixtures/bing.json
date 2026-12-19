@@ -1,0 +1,32 @@
+{
+  "images": [
+    {
+      "startdate": "20260102",
+      "fullstartdate": "202601020800",
+      "enddate": "20260103",
+      "url": "/th?id=OHR.SampleRiver_EN-US0000000001_1920x1080.jpg&pid=hp",
+      "urlbase": "/th?id=OHR.SampleRiver_EN-US0000000001",
+      "copyright": "Old town and river, Sample City, Example Country (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=Sample+City",
+      "title": "Bridges over the river",
+      "wp": true
+    },
+    {
+      "startdate": "20260101",
+      "urlbase": "/th?id=OHR.SampleSculpture_EN-US0000000003",
+      "copyright": "A sculpture in a square, Sample City (© Sample Photographer/Example Agency)",
+      "title": "Not for wallpaper",
+      "wp": false
+    },
+    {
+      "startdate": "20251231",
+      "urlbase": "/th?id=OHR.SampleDunes_EN-US0000000002",
+      "copyright": "Sand dunes at sunrise, Example Desert"
+    }
+  ],
+  "tooltips": {
+    "loading": "Loading...",
+    "walle": "This image is not available to download as wallpaper.",
+    "walls": "Download this image. Use of this image is restricted to wallpaper only."
+  }
+}

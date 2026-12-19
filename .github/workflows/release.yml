@@ -1,0 +1,324 @@
+name: Release
+
+# Pushing a v<version> tag (scripts/release.ps1) builds, signs with Developer ID, notarizes,
+# staples and publishes the GitHub Release. Running it by hand (workflow_dispatch) does the
+# same but publishes nothing: the signed DMG and zip are attached to the run for one day, for testing.
+#
+# Privacy: the certificate holder name and Team ID must never appear in the log. The signing
+# identity is read into variables without printing it and masked before anything uses it;
+# checks pass or fail by exit code only (no codesign -dv, spctl -v or notarytool log).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write      # build provenance attestations
+  attestations: write
+  actions: write # the update feed job rebuilds the website
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      APP: build/Build/Products/Release/Desktop Postcard.app
+    steps:
+      - uses: actions/checkout@v7
+
+      # The app icon is an Icon Composer file (DesktopPostcard/AppIcon.icon): compiling it needs Xcode 26 or newer
+      # (its icon compiler crashes on macOS 15). CI builds with the newest Xcode, on the xcode-27 runner.
+      - name: Use Xcode 27 or newer
+        run: |
+          # The newest Xcode that isn't a beta. Decided by the build number, not the folder name: betas
+          # have four digits after the letter (27C5035i), releases fewer (27A266a, 27B52), and a release can
+          # still sit in a "Release_Candidate" folder (27.3 final is the RC's build, 27C47).
+          x=$(for a in /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app; do
+            [ -d "$a" ] || continue
+            build=$(/usr/libexec/PlistBuddy -c "Print :ProductBuildVersion" "$a/Contents/version.plist" 2>/dev/null || true)
+            case "$build" in ("" | *[A-Z][0-9][0-9][0-9][0-9]*) continue ;; esac
+            echo "$a"
+          done | sort -V | tail -1)
+          if [ -z "$x" ]; then echo "No released Xcode 27 or newer on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match MARKETING_VERSION $VERSION in project.yml"
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! grep -Eq 'SPARKLE_PUBLIC_KEY: "[A-Za-z0-9+/=]{44}"' project.yml; then
+            echo "SPARKLE_PUBLIC_KEY in project.yml is empty, so this release couldn't update itself"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Built ad-hoc and signed afterwards, so xcodebuild never sees the certificate or Team ID.
+      - name: Build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project DesktopPostcard.xcodeproj -scheme DesktopPostcard \
+            -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- build
+
+      - name: Import Developer ID certificate
+        env:
+          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MAC_CERT_P12_BASE64" ] || [ -z "$MAC_CERT_PASSWORD" ]; then
+            echo "MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD secrets are required"
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          printf '%s' "$MAC_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MAC_CERT_PASSWORD" \
+            -T /usr/bin/codesign > /dev/null 2>&1
+          rm -f "$RUNNER_TEMP/cert.p12"
+          # Prints every key attribute (including the holder name), so its output is discarded.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null 2>&1
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          # Read the identity without printing it, then mask every part of it.
+          LINE=$(security find-identity -v -p codesigning "$KEYCHAIN" 2>/dev/null \
+            | grep '"Developer ID Application: ' | head -n 1 || true)
+          if [ -z "$LINE" ]; then
+            echo "No Developer ID Application identity in the certificate"
+            exit 1
+          fi
+          IDENTITY=$(printf '%s' "$LINE" | sed -E 's/^[^"]*"(.*)"[^"]*$/\1/')
+          HOLDER=$(printf '%s' "$IDENTITY" | sed -E 's/^Developer ID Application: (.*) \([A-Z0-9]+\)$/\1/')
+          TEAM=$(printf '%s' "$IDENTITY" | sed -E 's/^.*\(([A-Z0-9]+)\)$/\1/')
+          for VALUE in "$IDENTITY" "$HOLDER" "$TEAM" "${APPLE_TEAM_ID:-}"; do
+            if [ -n "$VALUE" ]; then echo "::add-mask::$VALUE"; fi
+          done
+          # The certificate must be the owner's: its team has to match the APPLE_TEAM_ID secret, so a
+          # swapped certificate stops the release. This check is the secret's only use; neither is printed.
+          if [ -z "${APPLE_TEAM_ID:-}" ] || [ "$TEAM" != "$APPLE_TEAM_ID" ]; then
+            echo "The signing certificate's team doesn't match the APPLE_TEAM_ID secret"
+            exit 1
+          fi
+          # Single words of the name too, in case a tool prints them on their own.
+          for WORD in $HOLDER; do
+            if [ ${#WORD} -ge 3 ]; then echo "::add-mask::$WORD"; fi
+          done
+          # Only the certificate's SHA-1 hash is passed on; it holds no name.
+          echo "SIGNING_HASH=$(printf '%s' "$LINE" | awk '{print $2}')" >> "$GITHUB_ENV"
+
+      - name: Sign
+        run: |
+          set -euo pipefail
+          # The entitlements Xcode signed with, with $(PRODUCT_BUNDLE_IDENTIFIER) filled in
+          # (Sparkle's mach-lookup names need the real bundle ID).
+          ENTITLEMENTS="$RUNNER_TEMP/app.entitlements"
+          codesign -d --entitlements - --xml "$APP" > "$ENTITLEMENTS" 2>/dev/null
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.security.get-task-allow" "$ENTITLEMENTS" > /dev/null 2>&1 || true
+          if grep -q '$(' "$ENTITLEMENTS" || ! grep -q app-sandbox "$ENTITLEMENTS"; then
+            echo "Could not read the app's entitlements"
+            exit 1
+          fi
+          # Sparkle's Autoupdate is a bare executable, so the find below misses it.
+          AUTOUPDATE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate"
+          if [ -e "$AUTOUPDATE" ]; then
+            codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" \
+              -s "$SIGNING_HASH" "$AUTOUPDATE" 2>&1 | sed -E 's/Authority=.*/Authority=***/'
+          fi
+          # Nested code first (Sparkle's XPC services, Updater.app, the framework), then the
+          # app. Each keeps its own entitlements (Sparkle's Downloader.xpc has some).
+          find "$APP/Contents" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.appex" \
+            -o -name "*.xpc" -o -name "*.app" \) -print0 2>/dev/null \
+            | while IFS= read -r -d '' ITEM; do
+                codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" \
+                  --preserve-metadata=entitlements -s "$SIGNING_HASH" "$ITEM" 2>&1 | sed -E 's/Authority=.*/Authority=***/'
+              done
+          codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" \
+            --entitlements "$ENTITLEMENTS" -s "$SIGNING_HASH" "$APP" 2>&1 \
+            | sed -E 's/Authority=.*/Authority=***/'
+          if ! codesign --verify --deep --strict "$APP" > /dev/null 2>&1; then
+            echo "Signature check failed"
+            exit 1
+          fi
+          echo "Signed."
+
+      - name: Notarize and staple
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APPLE_API_KEY_P8" ] || [ -z "$APPLE_API_KEY_ID" ] || [ -z "$APPLE_API_ISSUER" ]; then
+            echo "APPLE_API_KEY_P8, APPLE_API_KEY_ID and APPLE_API_ISSUER secrets are required"
+            exit 1
+          fi
+          KEY="$RUNNER_TEMP/notary.p8"
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$KEY"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
+          # Only the status and submission ID are printed. The notarization log (notarytool log)
+          # contains signing details, so it is never fetched here; on failure, fetch it on a Mac.
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --key "$KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" \
+            --wait --timeout 30m --output-format json > "$RUNNER_TEMP/notary.json" 2>/dev/null || true
+          rm -f "$KEY" "$RUNNER_TEMP/notarize.zip"
+          STATUS=$(jq -r '.status // "unknown"' "$RUNNER_TEMP/notary.json" 2>/dev/null || echo unknown)
+          ID=$(jq -r '.id // "unknown"' "$RUNNER_TEMP/notary.json" 2>/dev/null || echo unknown)
+          echo "Notarization: $STATUS (submission $ID)"
+          if [ "$STATUS" != "Accepted" ]; then
+            echo "Notarization was not accepted. Details: xcrun notarytool log $ID on a Mac."
+            exit 1
+          fi
+          xcrun stapler staple -q "$APP"
+          if ! xcrun stapler validate -q "$APP" > /dev/null 2>&1; then
+            echo "Stapled ticket check failed"
+            exit 1
+          fi
+          if ! spctl --assess --type execute "$APP" > /dev/null 2>&1; then
+            echo "Gatekeeper check failed"
+            exit 1
+          fi
+          echo "Notarized, stapled and accepted by Gatekeeper."
+
+      # dmgbuild (used by scripts/make-dmg.sh) needs Python 3.11 or later.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      # The zip and the disk image are made from the stapled app.
+      - name: Package
+        run: |
+          set -euo pipefail
+          ZIP="DesktopPostcard-$VERSION.zip"
+          DMG="DesktopPostcard-$VERSION.dmg"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          bash scripts/make-dmg.sh "$APP" "$DMG"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "DMG=$DMG" >> "$GITHUB_ENV"
+
+      # Signed and notarized on its own too, so Gatekeeper accepts the .dmg itself, also offline.
+      - name: Sign, notarize and staple the disk image
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          codesign --force --timestamp --keychain "$KEYCHAIN" -s "$SIGNING_HASH" "$DMG" 2>&1 \
+            | sed -E 's/Authority=.*/Authority=***/'
+          if ! codesign --verify "$DMG" > /dev/null 2>&1; then
+            echo "Disk image signature check failed"
+            exit 1
+          fi
+          KEY="$RUNNER_TEMP/notary.p8"
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$KEY"
+          # As for the app: status and submission ID only, never the notarization log.
+          xcrun notarytool submit "$DMG" \
+            --key "$KEY" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" \
+            --wait --timeout 30m --output-format json > "$RUNNER_TEMP/notary.json" 2>/dev/null || true
+          rm -f "$KEY"
+          STATUS=$(jq -r '.status // "unknown"' "$RUNNER_TEMP/notary.json" 2>/dev/null || echo unknown)
+          ID=$(jq -r '.id // "unknown"' "$RUNNER_TEMP/notary.json" 2>/dev/null || echo unknown)
+          echo "Disk image notarization: $STATUS (submission $ID)"
+          if [ "$STATUS" != "Accepted" ]; then
+            echo "Notarization was not accepted. Details: xcrun notarytool log $ID on a Mac."
+            exit 1
+          fi
+          xcrun stapler staple -q "$DMG"
+          if ! xcrun stapler validate -q "$DMG" > /dev/null 2>&1; then
+            echo "Stapled ticket check failed"
+            exit 1
+          fi
+          if ! spctl --assess --type open --context context:primary-signature "$DMG" > /dev/null 2>&1; then
+            echo "Gatekeeper check of the disk image failed"
+            exit 1
+          fi
+          echo "Disk image signed, notarized, stapled and accepted by Gatekeeper."
+
+      - name: Checksums
+        run: |
+          shasum -a 256 "$DMG" "$ZIP" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Manual runs: attach the signed files to the run for one day, publish nothing.
+      - name: Attach test build
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: DesktopPostcard-signed-test
+          path: |
+            ${{ env.DMG }}
+            ${{ env.ZIP }}
+            SHA256SUMS.txt
+          retention-days: 1
+
+      # GitHub only offers attestations for private repos on Enterprise Cloud,
+      # so this step is skipped until the repo is public.
+      - name: Attest build provenance
+        if: github.event_name == 'push' && !github.event.repository.private
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            ${{ env.DMG }}
+            ${{ env.ZIP }}
+
+      - name: Publish release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Release notes are this version's section of CHANGELOG.md.
+          awk -v v="## $VERSION" '$0==v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "CHANGELOG.md has no '## $VERSION' section"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "$DMG" "$ZIP" SHA256SUMS.txt \
+            --title "Desktop Postcard $VERSION" --notes-file notes.md
+
+      - name: Remove signing keychain and key
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" > /dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/notary.json"
+
+  # Then Homebrew (channels.yml), for tag pushes only: the yes to a release covers it. Skipped
+  # while the repo is private: the cask would point at a download only the owner can open.
+  channels:
+    needs: release
+    if: github.event_name == 'push' && !github.event.repository.private
+    uses: ./.github/workflows/channels.yml
+    secrets: inherit
+    permissions:
+      contents: read
+    with:
+      tag: ${{ github.ref_name }}
+
+  # And the Sparkle update feed (appcast.yml), also for tag pushes only.
+  appcast:
+    needs: release
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/appcast.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      actions: write
+    with:
+      version: ${{ needs.release.outputs.version }}

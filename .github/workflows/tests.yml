@@ -1,0 +1,49 @@
+# Runs the parsing tests (DesktopPostcardTests) on every push to main and every pull request, so a
+# change that breaks reading the Spotlight or Bing responses shows up right away. macOS 27 with
+# Xcode 27 or newer, like build.yml, because the test run also builds the app and its Icon Composer
+# icon. No build files are stored.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read # the tests only read the code
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # The app icon is an Icon Composer file (DesktopPostcard/AppIcon.icon): compiling it needs Xcode 26 or newer
+      # (its icon compiler crashes on macOS 15). CI builds with the newest Xcode, on the xcode-27 runner.
+      - name: Use Xcode 27 or newer
+        run: |
+          # The newest Xcode that isn't a beta. Decided by the build number, not the folder name: betas
+          # have four digits after the letter (27C5035i), releases fewer (27A266a, 27B52), and a release can
+          # still sit in a "Release_Candidate" folder (27.3 final is the RC's build, 27C47).
+          x=$(for a in /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app; do
+            [ -d "$a" ] || continue
+            build=$(/usr/libexec/PlistBuddy -c "Print :ProductBuildVersion" "$a/Contents/version.plist" 2>/dev/null || true)
+            case "$build" in ("" | *[A-Z][0-9][0-9][0-9][0-9]*) continue ;; esac
+            echo "$a"
+          done | sort -V | tail -1)
+          if [ -z "$x" ]; then echo "No released Xcode 27 or newer on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Run the tests
+        run: |
+          xcodebuild test -project DesktopPostcard.xcodeproj -scheme DesktopPostcard \
+            -destination 'platform=macOS' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- -only-testing:DesktopPostcardTests

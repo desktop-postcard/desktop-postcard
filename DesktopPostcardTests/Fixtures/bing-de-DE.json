@@ -1,0 +1,36 @@
+{
+  "images": [
+    {
+      "startdate": "20260104",
+      "urlbase": "/th?id=OHR.SampleHarbor_DE-DE0000000031",
+      "copyright": "Boote in einem kleinen Hafen, Beispielküste (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleHarbor",
+      "title": "Hafen am Morgen",
+      "wp": true
+    },
+    {
+      "startdate": "20260103",
+      "urlbase": "/th?id=OHR.SampleTrain_DE-DE0000000032",
+      "copyright": "Ein Zug auf einer verschneiten Brücke, Beispielpräfektur (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleTrain",
+      "title": "Zug im Schnee",
+      "wp": true
+    },
+    {
+      "startdate": "20260102",
+      "urlbase": "/th?id=OHR.SampleCastle_DE-DE0000000033",
+      "copyright": "Eine Burg über einem Tal, Beispielland (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleCastle",
+      "title": "Burg über dem Tal",
+      "wp": true
+    },
+    {
+      "startdate": "20260101",
+      "urlbase": "/th?id=OHR.SampleForest_DE-DE0000000034",
+      "copyright": "Ein nebliger Wald, Beispielgebirge (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleForest",
+      "title": "In den Wald",
+      "wp": true
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# Every other day, checks that the real Windows Spotlight and Bing services still answer the way
+# the app expects (scripts/check-services.mjs). The parsing tests only use saved responses, and the
+# Spotlight service is undocumented, so this is the early warning if Microsoft changes it. GitHub
+# emails only when a run fails. Linux, because its minutes cost the least. No files are stored.
+name: Live check
+
+on:
+  schedule:
+    - cron: '17 6 */2 * *' # 06:17 UTC on odd days of the month; off the hour, when runs are less delayed
+  workflow_dispatch:
+
+permissions:
+  contents: read # only reads the script
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Check Spotlight and Bing
+        run: node scripts/check-services.mjs

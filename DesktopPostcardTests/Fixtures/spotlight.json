@@ -1,0 +1,19 @@
+{
+  "batchrsp": {
+    "ver": "1.0",
+    "items": [
+      {
+        "item": "{\"f\":\"raf\",\"v\":\"1.0\",\"ad\":{\"landscapeImage\":{\"asset\":\"https://example.com/images/sample-lake_3840x2160.jpg\"},\"portraitImage\":{\"asset\":\"https://example.com/images/sample-lake_1080x1920.jpg\"},\"iconHoverText\":\"Sample Lake, Example Country\\r\\n© Sample Photographer / Example Agency\\r\\nRight-click to learn more\",\"title\":\"A quiet lake\",\"copyright\":\"© Sample Photographer / Example Agency\",\"ctaUri\":\"microsoft-edge:https://www.bing.com/spotlight?spotlightid=SampleLake\",\"entityId\":\"1000000001\"}}"
+      },
+      {
+        "item": "{\"f\":\"raf\",\"v\":\"1.0\",\"ad\":{\"landscapeImage\":{\"asset\":\"https://example.com/images/sample-hills_3840x2160.jpg\"},\"iconHoverText\":\"Sample Hills, Example Region\",\"ctaUri\":\"https://example.com/learn-more\"}}"
+      },
+      {
+        "item": "{\"f\":\"raf\",\"v\":\"1.0\",\"ad\":{\"portraitImage\":{\"asset\":\"https://example.com/images/portrait-only_1080x1920.jpg\"},\"title\":\"No landscape image\"}}"
+      },
+      {
+        "item": "this is not JSON"
+      }
+    ]
+  }
+}

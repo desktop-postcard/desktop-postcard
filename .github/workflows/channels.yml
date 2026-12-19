@@ -1,0 +1,85 @@
+# Packages: after release.yml has published a GitHub Release, sends that version to the other channels.
+#   Homebrew  update the cask in desktop-postcard/homebrew-tap (scripts/channels/cask.sh writes it)
+# The owner's yes to a release covers these. Each channel is its own job, so one failing doesn't stop
+# the others, and any job can be rerun from the run page.
+# Run by hand (Actions tab → Packages) with a tag to redo it, or with "dry run" to check everything
+# without changing anything (the cask is written and shown, nothing is pushed).
+name: Packages
+
+on:
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (for example v1.0.0); its GitHub Release must exist
+        required: true
+      dry_run:
+        description: Dry run (change nothing, only check and show)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    # macOS, so brew can check the cask before it's pushed
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Not a version tag: $TAG" >&2; exit 1;; esac
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Write the cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/channels/cask.sh "$VERSION" "$RUNNER_TEMP/pkg"
+          cat "$RUNNER_TEMP/pkg/desktop-postcard.rb"
+
+      # The same checks homebrew/cask runs, in a throwaway local tap. --online downloads the file, so the
+      # release must be publicly downloadable.
+      - name: Check the cask with brew
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_ANALYTICS: 1
+        run: |
+          brew tap-new --no-git desktop-postcard/check
+          casks="$(brew --repository)/Library/Taps/desktop-postcard/homebrew-check/Casks"
+          mkdir -p "$casks" && cp "$RUNNER_TEMP/pkg/desktop-postcard.rb" "$casks/"
+          brew style --cask desktop-postcard/check/desktop-postcard
+          brew audit --cask --strict --online desktop-postcard/check/desktop-postcard
+
+      # Pushed with git over SSH as ggolcher (noreply address): a commit made through GitHub's website or
+      # API would carry the account's profile name. Only this deploy key and org admins can push to the tap.
+      - name: Push it to desktop-postcard/homebrew-tap
+        env:
+          KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+          DRY: ${{ inputs.dry_run || false }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::warning::No TAP_DEPLOY_KEY secret: the cask was not pushed"; exit 0; fi
+          (umask 077; printf '%s\n' "$KEY" > ~/tap_key)
+          export GIT_SSH_COMMAND="ssh -i ~/tap_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone -q git@github.com:desktop-postcard/homebrew-tap.git tap
+          mkdir -p tap/Casks
+          cp "$RUNNER_TEMP/pkg/desktop-postcard.rb" tap/Casks/desktop-postcard.rb
+          cd tap
+          git add Casks/desktop-postcard.rb
+          if git diff --cached --quiet; then echo "The tap already has $VERSION"; exit 0; fi
+          git diff --cached
+          if [ "$DRY" = true ]; then echo "Dry run: not pushed"; exit 0; fi
+          git -c user.name=ggolcher -c user.email=15471332+ggolcher@users.noreply.github.com \
+            commit -q -m "desktop-postcard $VERSION"
+          git push -q origin HEAD
+          echo "Homebrew tap updated to $VERSION"
+          rm -f ~/tap_key

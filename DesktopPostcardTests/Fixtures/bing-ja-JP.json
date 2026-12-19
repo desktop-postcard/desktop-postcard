@@ -1,0 +1,36 @@
+{
+  "images": [
+    {
+      "startdate": "20260104",
+      "urlbase": "/th?id=OHR.SampleHarbor_JA-JP0000000041",
+      "copyright": "小さな港の船、サンプル海岸 (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleHarbor",
+      "title": "夜明けの港",
+      "wp": true
+    },
+    {
+      "startdate": "20260103",
+      "urlbase": "/th?id=OHR.SampleShrine_JA-JP0000000042",
+      "copyright": "木々の中の神社、サンプル町 (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleShrine",
+      "title": "静かな神社",
+      "wp": false
+    },
+    {
+      "startdate": "20260102",
+      "urlbase": "/th?id=OHR.SampleTrain_JA-JP0000000043",
+      "copyright": "雪の橋を渡る列車、サンプル県 (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleTrain",
+      "title": "雪の中の列車",
+      "wp": true
+    },
+    {
+      "startdate": "20251230",
+      "urlbase": "/th?id=OHR.SampleLantern_JA-JP0000000044",
+      "copyright": "灯籠が並ぶ道、サンプル市 (© Sample Photographer/Example Agency)",
+      "copyrightlink": "https://www.bing.com/search?q=SampleLantern",
+      "title": "灯籠の道",
+      "wp": true
+    }
+  ]
+}

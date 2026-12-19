@@ -1,0 +1,14 @@
+# Keeps the GitHub Actions used in .github/workflows current: Dependabot opens a pull request
+# when a new version is out, and the Build workflow checks that the app still builds.
+# The app itself has no packages to update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: CI

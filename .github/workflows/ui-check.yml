@@ -1,0 +1,82 @@
+name: UI check
+
+# Runs the real app on GitHub's Mac, opens Choose Image and checks it the way a person would: the
+# window's size, the Dock icon, photos and previews, choosing a photo, Command-W, that no cookies are
+# stored, and takes a screenshot of the disk image window. Not on every push
+# (Mac minutes count ten times on a private repo): gh workflow run ui-check.yml --ref <branch>
+# Artifact "ui-check": a screenshot per step, kept 1 day, in a private repo only. They show real
+# Microsoft photos, so they are never committed, and a public repo doesn't upload them (anyone
+# signed in could download them there): the check passes or fails by its log alone.
+on:
+  workflow_dispatch:
+  # Also when the check itself changes (on any branch): GitHub only offers running by hand once a
+  # workflow is on main.
+  push:
+    branches: ["**"] # branches only, so a release tag doesn't run it
+    paths:
+      - scripts/ui-check/**
+      - .github/workflows/ui-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ui-check:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The app icon is an Icon Composer file: compiling it needs Xcode 26 or newer.
+      - name: Use Xcode 27 or newer
+        run: |
+          # The newest Xcode that isn't a beta. Decided by the build number, not the folder name: betas
+          # have four digits after the letter (27C5035i), releases fewer (27A266a, 27B52), and a release can
+          # still sit in a "Release_Candidate" folder (27.3 final is the RC's build, 27C47).
+          x=$(for a in /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app; do
+            [ -d "$a" ] || continue
+            build=$(/usr/libexec/PlistBuddy -c "Print :ProductBuildVersion" "$a/Contents/version.plist" 2>/dev/null || true)
+            case "$build" in ("" | *[A-Z][0-9][0-9][0-9][0-9]*) continue ;; esac
+            echo "$a"
+          done | sort -V | tail -1)
+          if [ -z "$x" ]; then echo "No released Xcode 27 or newer on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
+      - name: Build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project DesktopPostcard.xcodeproj -scheme DesktopPostcard \
+            -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- build
+
+      - name: Retina display
+        working-directory: scripts/screenshots
+        run: |
+          swiftc -O -import-objc-header VirtualDisplay.h virtual-display.swift -o "$RUNNER_TEMP/virtual-display"
+          nohup "$RUNNER_TEMP/virtual-display" > "$RUNNER_TEMP/virtual-display.log" 2>&1 &
+          for i in $(seq 1 20); do grep -q -E '^(ready|not-main)' "$RUNNER_TEMP/virtual-display.log" && break; sleep 1; done
+          cat "$RUNNER_TEMP/virtual-display.log"
+
+      - name: Check Choose Image
+        run: bash scripts/ui-check/check.sh "build/Build/Products/Release/Desktop Postcard.app" shots
+
+      # The drag-to-install window as Finder shows it, built the way release.yml builds it (unsigned
+      # here), so a dmgbuild or Finder change that breaks the layout shows up in the screenshots.
+      - name: Disk image window
+        if: always()
+        run: |
+          bash scripts/make-dmg.sh "build/Build/Products/Release/Desktop Postcard.app" "$RUNNER_TEMP/DesktopPostcard.dmg"
+          open "$RUNNER_TEMP/DesktopPostcard.dmg"
+          sleep 15
+          mkdir -p shots
+          screencapture -x -D 1 -t png shots/20-disk-image-window.png
+
+      - uses: actions/upload-artifact@v7
+        if: always() && github.event.repository.private
+        with:
+          name: ui-check
+          path: shots
+          # Kept 1 day: the free organization has 0.5 GB of Actions storage.
+          retention-days: 1
