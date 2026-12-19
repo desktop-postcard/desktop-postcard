@@ -2,8 +2,8 @@ name: UI check
 
 # Runs the real app on GitHub's Mac, opens Choose Image and checks it the way a person would: the
 # window's size, the Dock icon, photos and previews, choosing a photo, Command-W, that no cookies are
-# stored, and takes a screenshot of the disk image window. Not on every push
-# (Mac minutes count ten times on a private repo): gh workflow run ui-check.yml --ref <branch>
+# stored, and takes a screenshot of the disk image window. Not on every push;
+# run it by hand: gh workflow run ui-check.yml --ref <branch>
 # Artifact "ui-check": a screenshot per step, kept 1 day, in a private repo only. They show real
 # Microsoft photos, so they are never committed, and a public repo doesn't upload them (anyone
 # signed in could download them there): the check passes or fails by its log alone.
