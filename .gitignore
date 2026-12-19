@@ -20,3 +20,6 @@ xcuserdata/
 node_modules/
 package.json
 package-lock.json
+
+# Website preview build
+_site/

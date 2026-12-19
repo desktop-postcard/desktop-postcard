@@ -68,6 +68,13 @@ jobs:
             exit 1
           fi
 
+      # Which Macs the app runs on (the website's download menu says so): arm64 = Apple silicon, x86_64 = Intel
+      - name: Show architectures
+        run: |
+          archs=$(lipo -archs "build/Build/Products/Release/Desktop Postcard.app/Contents/MacOS/Desktop Postcard")
+          echo "Architectures: $archs"
+          echo "::notice title=Architectures::$archs"
+
       - name: Package app
         run: |
           APP="build/Build/Products/Release/Desktop Postcard.app"

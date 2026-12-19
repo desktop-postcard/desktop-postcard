@@ -1,0 +1,77 @@
+# Publishes the website (desktoppostcard.com) with GitHub Pages: site/ plus the user guide (/guide/, from the
+# latest release's docs/user-guide.md), the privacy policy (/privacy/) and support (/support/) pages (from
+# main's docs/), all built by scripts/build-site.mjs. The version placeholders in site/index.html become the
+# latest release's version (download link, text). Before the first release the version is 0.0.0, and the
+# guide comes from main.
+#
+# It also serves the release's update feed (appcast.xml, for the app's Check for Updates) at the site root.
+#
+# Runs when the site changes on main, when a version tag is pushed (the release workflow builds the
+# download at the same time; the link works once it finishes), by hand from the Actions tab, and from
+# appcast.yml once a release's appcast.xml is attached. Skipped while the repo is private: GitHub Pages isn't
+# available to a private repo on the free plan.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'docs/**', 'scripts/build-site.mjs', '.github/workflows/website.yml']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags
+      - name: Assemble the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The newest version tag, not the latest published release: a release pushes main and its tag together,
+          # and this main run must not deploy the previous version over the tag's run.
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag=$(git tag -l 'v*' --sort=-v:refname | head -1); fi
+          npm install --prefix "$RUNNER_TEMP/marked" --no-save --no-audit --no-fund marked@18.2.1
+          export MARKED="$RUNNER_TEMP/marked/node_modules/marked"
+          if [ -n "$tag" ]; then
+            echo "Site for $tag"
+            # The user guide from the release's docs/, so it matches the download. A release without
+            # docs/ gets its guide from this checkout.
+            if git archive "$tag" docs 2>/dev/null | tar -x -C "$RUNNER_TEMP" && [ -d "$RUNNER_TEMP/docs" ]; then
+              GUIDE_DOCS="$RUNNER_TEMP/docs" node scripts/build-site.mjs _site "${tag#v}"
+            else
+              echo "No docs/ in $tag: guide from this checkout"
+              node scripts/build-site.mjs _site "${tag#v}"
+            fi
+            # The update feed (made by appcast.yml for each release), served at desktoppostcard.com/appcast.xml
+            if gh release download "$tag" --pattern appcast.xml --dir _site; then echo "appcast.xml from $tag"; else echo "No appcast.xml in $tag"; fi
+          else
+            echo "No release yet"
+            node scripts/build-site.mjs _site 0.0.0
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

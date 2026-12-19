@@ -7,7 +7,8 @@ A macOS menu bar app that sets your desktop wallpaper, on every display, to the 
   <img src="site/images/guide/menu-light.webp" width="720" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place and copyright, then Today's Image, Choose Image, Source, Launch at Login, About and Quit">
 </picture>
 
-- Requires macOS 15 or later.
+- Requires macOS 15 or later on a Mac with Apple Silicon.
+- Website, user guide and privacy policy: [desktoppostcard.com](https://desktoppostcard.com).
 - Checks for a new image each day and after the Mac wakes. **Source** picks whether that daily image comes from Spotlight or Bing.
 - Bing combines the photos of 12 Bing regions into one stream with no repeats, about two new photos a day. The daily image is your region's photo of the day if your Mac is set to one of the 12, otherwise the US one; the other regions' photos are in **Choose Image**. Each photo's title and caption stay in its region's language.
 - Bing marks each photo as allowed as wallpaper or not; the app skips the ones that aren't (rare), in every region, and shows the newest one that is.
@@ -72,6 +73,16 @@ One-time setup, on any computer with OpenSSL (Git for Windows includes it). No M
 1. Make an Ed25519 key: `openssl genpkey -algorithm ed25519 -outform DER -out key.der`.
 2. The public key is the last 32 bytes of `openssl pkey -inform DER -in key.der -pubout -outform DER`, in Base64. Put it in `SPARKLE_PUBLIC_KEY` in `project.yml`. Releases fail without it.
 3. The private key is the last 32 bytes of `key.der`, in Base64 (the same format as Sparkle's `generate_keys -x`). Set it as the repository secret `SPARKLE_PRIVATE_KEY` straight from a file (`gh secret set SPARKLE_PRIVATE_KEY < file`), keep a backup in your password manager, and delete both files. Without this key no update can reach apps already installed. Every build checks that the secret matches the public key.
+
+## Website
+
+The website is `site/`, plus pages made from `docs/user-guide.md`, `docs/privacy.md` and `docs/support.md`. `.github/workflows/website.yml` builds it with `scripts/build-site.mjs` and publishes it with GitHub Pages. To preview it locally (needs Node.js):
+
+```sh
+npm install --prefix /tmp/marked marked
+MARKED=/tmp/marked/node_modules/marked node scripts/build-site.mjs _site 0.1.0
+npx http-server _site
+```
 
 ## Help and contributing
 
