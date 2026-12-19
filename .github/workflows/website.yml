@@ -6,9 +6,9 @@
 #
 # It also serves the release's update feed (appcast.xml, for the app's Check for Updates) at the site root.
 #
-# Runs when the site changes on main, when a version tag is pushed (the release workflow builds the
-# download at the same time; the link works once it finishes), by hand from the Actions tab, and from
-# appcast.yml once a release's appcast.xml is attached. Skipped while the repo is private: GitHub Pages isn't
+# Runs when the site changes on main, by hand from the Actions tab, and from appcast.yml once a release's
+# appcast.xml is attached. Not on a tag push: that run would start before the release exists and publish the
+# site without the update feed until the release finished. Skipped while the repo is private: GitHub Pages isn't
 # available to a private repo on the free plan.
 name: Website
 
@@ -16,7 +16,6 @@ on:
   push:
     branches: [main]
     paths: ['site/**', 'docs/**', 'scripts/build-site.mjs', '.github/workflows/website.yml']
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -40,8 +39,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The newest version tag, not the latest published release: a release pushes main and its tag together,
-          # and this main run must not deploy the previous version over the tag's run.
+          # The newest version tag, not the latest published release: appcast.yml starts this run right after
+          # attaching the newest tag's feed.
           if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag=$(git tag -l 'v*' --sort=-v:refname | head -1); fi
           npm install --prefix "$RUNNER_TEMP/marked" --no-save --no-audit --no-fund marked@18.2.1
           export MARKED="$RUNNER_TEMP/marked/node_modules/marked"

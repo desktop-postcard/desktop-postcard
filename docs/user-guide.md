@@ -1,6 +1,6 @@
 # Desktop Postcard User Guide
 
-Desktop Postcard lives in the menu bar. Each day it sets a new photo from Windows Spotlight or Bing as the wallpaper on every display. It needs macOS 15 or later.
+Desktop Postcard lives in the menu bar. Each day it sets a new photo from Windows Spotlight or Bing as the wallpaper on every display. It needs macOS 15 or later on a Mac with Apple Silicon.
 
 ## Contents
 

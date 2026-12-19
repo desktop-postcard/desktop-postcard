@@ -23,7 +23,7 @@ When you open **Choose Image**, the app asks both Spotlight and Bing for their r
 
 ## Updates
 
-The app checks for a new version once a day, and when you choose Check for Updates. It reads a short list of versions from desktoppostcard.com, and downloads an update from GitHub Releases only when you choose Install. The check sends no ID, no version, and no details about your Mac; it identifies itself only as "Desktop Postcard". GitHub, which hosts both, sees it like any web request (your IP address and the time), under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+The app checks for a new version once a day, and when you choose Check for Updates. It reads a short list of versions from desktoppostcard.com, and downloads an update from GitHub Releases when you choose Install, or by itself if you turned on automatic updates in the update window. The check sends no ID, no version, and no system profile; it identifies itself only as "Desktop Postcard". GitHub, which hosts both, sees it like any web request (your IP address and the time), under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 The daily images and the update check are the only times the app goes online.
 

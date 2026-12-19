@@ -472,7 +472,7 @@
         await ready();
         await click();
         pick.classList.remove('hl'); await sleep(70); pick.classList.add('hl'); await sleep(70);   // the item blinks, like a Mac menu
-        menu.classList.add('closed'); icon.classList.remove('open');
+        menu.classList.add('closed'); icon.classList.remove('open'); await sleep(150);         // mostly faded before the phone view moves
         stage.classList.add('at-window'); win.classList.remove('closed'); await sleep(900);
         next = next % (cells.length - 1) + 1;                                                     // another photo than today's
         await to(cells[next].querySelector('.pick-th'), .5, .55); await click();

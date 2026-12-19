@@ -76,7 +76,7 @@ One-time setup, on any computer with OpenSSL (Git for Windows includes it). No M
 
 ## Website
 
-The website is `site/`, plus pages made from `docs/user-guide.md`, `docs/privacy.md` and `docs/support.md`. `.github/workflows/website.yml` builds it with `scripts/build-site.mjs` and publishes it with GitHub Pages. To preview it locally (needs Node.js):
+The website is `site/`, plus pages made from `docs/user-guide.md`, `docs/privacy.md` and `docs/support.md`. `.github/workflows/website.yml` builds it with `scripts/build-site.mjs` and publishes it with GitHub Pages, with the newest release's `appcast.xml` at the site root. A release rebuilds it once `appcast.yml` has attached the feed; if that job fails, attach the feed and run Website by hand. To preview it locally (needs Node.js):
 
 ```sh
 npm install --prefix /tmp/marked marked
