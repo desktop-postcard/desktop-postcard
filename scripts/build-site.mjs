@@ -12,7 +12,10 @@ import { pathToFileURL } from 'node:url';
 const out = process.argv[2], version = process.argv[3] || '0.0.0';
 if (!out) { console.error('usage: node scripts/build-site.mjs <output folder> [version]'); process.exit(1); }
 const markedDir = process.env.MARKED || 'node_modules/marked';
-const { Marked } = await import(pathToFileURL(path.join(markedDir, 'lib/marked.esm.js')).href);
+const { Marked, TextRenderer } = await import(pathToFileURL(path.join(markedDir, 'lib/marked.esm.js')).href);
+// Plain text for heading ids, like GitHub's: inline HTML tags and images leave nothing (<kbd>Ctrl</kbd> gives "Ctrl")
+class PlainText extends TextRenderer { html() { return ''; } image() { return ''; } }
+const plainText = new PlainText();
 
 const root = path.resolve(import.meta.dirname, '..');
 const docs = path.join(root, 'docs');
@@ -70,7 +73,9 @@ const tocScript = `
   (() => {
     const links = [...document.querySelectorAll('nav.toc a')], heads = links.map(a => document.getElementById(a.hash.slice(1)));
     const mark = () => { let i = 0; heads.forEach((h, k) => { if (h && h.getBoundingClientRect().top < 120) i = k; });
-      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = links.length - 1; // at the end: the last section, which may be too short to reach the top
+      // At the end of the page the last sections may be too short to reach the top: mark the entry that was clicked
+      // if its heading is on screen, otherwise the last one
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { const k = links.findIndex(a => a.hash === location.hash), r = heads[k]?.getBoundingClientRect(); i = r && r.top >= 0 && r.top < innerHeight ? k : links.length - 1; }
       links.forEach((a, k) => a.classList.toggle('here', k === i)); };
     addEventListener('scroll', mark, { passive: true }); mark();
   })();
@@ -88,7 +93,7 @@ const page = ({ dir, md, title, desc, withToc }) => {
     renderer: {
       // Headings get the same ids as on GitHub, so the docs' own links (#uninstalling) work
       heading({ tokens, depth }) {
-        const text = this.parser.parseInline(tokens), id = slug(this.parser.parseInline(tokens, this.parser.textRenderer)); // id from the plain text
+        const text = this.parser.parseInline(tokens), id = slug(this.parser.parseInline(tokens, plainText)); // id from the plain text
         if (depth === 2 && id !== 'contents') toc.push({ id, text });
         return `<h${depth} id="${id}">${text}</h${depth}>\n`;
       },
