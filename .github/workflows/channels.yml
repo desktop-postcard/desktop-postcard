@@ -36,15 +36,20 @@ jobs:
           case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Not a version tag: $TAG" >&2; exit 1;; esac
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
+      # The release's project.yml comes from the tag; the script from this workflow's own commit, so a run
+      # by hand from main can redo an older release with a fixed script.
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag }}
+      - uses: actions/checkout@v7
+        with:
+          path: .workflow
 
       - name: Write the cask
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash scripts/channels/cask.sh "$VERSION" "$RUNNER_TEMP/pkg"
+          bash .workflow/scripts/channels/cask.sh "$VERSION" "$RUNNER_TEMP/pkg"
           cat "$RUNNER_TEMP/pkg/desktop-postcard.rb"
 
       # The same checks homebrew/cask runs, in a throwaway local tap. --online downloads the file, so the

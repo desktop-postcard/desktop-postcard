@@ -66,7 +66,7 @@ cask "desktop-postcard" do
     strategy :github_latest
   end
 
-${auto_updates}  depends_on macos: ">= :sequoia"
+${auto_updates}  depends_on macos: :sequoia
 
   app "Desktop Postcard.app"
 
