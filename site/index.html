@@ -252,7 +252,7 @@
             </div>
           </div></div>
       </div>
-      <div class="cmd-box" id="cmdBox" hidden><div class="cmd"><code></code><button class="copy" type="button" aria-label="Copy the command" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2A1.8 1.8 0 0 0 8.8 2H4a2 2 0 0 0-2 2v4.8a1.8 1.8 0 0 0 1.2 1.7"/></svg></button></div><p class="cmd-note">Copied. Paste the command into Terminal.</p></div>
+      <div class="cmd-box" id="cmdBox" hidden><div class="cmd"><code></code><button class="copy" type="button" aria-label="Copy the command" title="Copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.2A1.8 1.8 0 0 0 8.8 2H4a2 2 0 0 0-2 2v4.8a1.8 1.8 0 0 0 1.2 1.7"/></svg></button></div><p class="cmd-note">Copied. Paste it into Terminal.</p></div>
       <p class="sr-only" id="dlAnnounce" aria-live="polite"></p>
       <p class="fine">Free · Version __VERSION__ · macOS 15 or later · <a href="https://github.com/desktop-postcard/desktop-postcard/releases">Release notes</a></p>
 
@@ -357,7 +357,7 @@
     const announce = document.querySelector('#dlAnnounce');
     const say = t => { announce.textContent = ''; setTimeout(() => { announce.textContent = t; }, 50); };
     const copy = async (text, note) => {
-      try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste the command into Terminal.'; say('Command copied'); }
+      try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it into Terminal.'; say('Command copied'); }
       catch { note.textContent = 'Copy the command and paste it into Terminal.'; }
     };
     const box = document.querySelector('#cmdBox');
