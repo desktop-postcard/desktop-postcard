@@ -1,5 +1,6 @@
 // Generates the app icon (an Icon Composer bundle), GitHub avatar and website stamp from one stamp design.
-// Writes the icon's layers to DesktopPostcard/AppIcon.icon and the other SVG and PNG files to Design/.
+// Writes the icon's layers to DesktopPostcard/AppIcon.icon, the other SVG and PNG files to Design/, and the
+// website icon (icon.svg, icon-32.png) to site/images/.
 // Run from the repo root: npm install --no-save sharp && node scripts/icons.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -119,4 +120,8 @@ fs.rmSync(path.join(root, 'DesktopPostcard/Assets.xcassets'), { recursive: true,
 
 // GitHub organization avatar.
 await render(avatar, 1024, path.join(design, 'Avatar.png'));
+
+// Website icon: the stamp as SVG, plus a 32 px PNG for browsers that don't show SVG icons.
+fs.writeFileSync(path.join(root, 'site/images/icon.svg'), siteStamp);
+await render(siteStamp, 32, path.join(root, 'site/images/icon-32.png'));
 console.log('Icons written.');

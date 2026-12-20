@@ -32,6 +32,8 @@ const oneDown = (html, here) => html
   .replace(/src="images\//g, 'src="../images/')
   .replace(/href="(guide|privacy|support)\/"/g, (m, p) => (p === here ? 'href="./" aria-current="page"' : `href="../${p}/"`));
 const style = between(site, '<style>', '</style>');
+// The home page's share picture, for links to the other pages too
+const shareImage = between(site, '<meta property="og:image" ', '">\n<meta name="twitter:card"').replace(/\n<meta name="twitter:card"$/, '');
 const theme = between(site, '  // Light / dark switch', '  })();');
 const preTheme = between(site, '<script>try {', '</script>');
 const docStyle = `
@@ -48,17 +50,31 @@ const docStyle = `
   .doc th, .doc td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .doc th { font-weight: 600; background: var(--bg-soft); }
   .doc td:nth-child(2) { white-space: nowrap; }
+  .doc[data-page="privacy"] h1 + p { color: var(--muted); margin-top: -8px; } /* the effective date, under the title */
   .doc img { display: block; max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); margin: 8px 0; }
   .doc .inline-toc { display: none; }
   @media (max-width: 900px) { .page { padding-top: 32px; } .doc .inline-toc { display: block; } }
   .guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
-  .guide nav.toc { position: sticky; top: 88px; font-size: 14px; }
+  .guide nav.toc { position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; font-size: 14px; }
   .guide nav.toc p { margin: 0 0 10px; font-weight: 600; }
   .guide nav.toc ol { list-style: none; margin: 0; padding: 0; }
   .guide nav.toc a { display: block; padding: 4px 0; color: var(--muted); text-decoration: none; }
   .guide nav.toc a:hover { color: var(--text); text-decoration: none; }
+  .guide nav.toc a.here { color: var(--link); }
   @media (max-width: 900px) { .guide { grid-template-columns: 1fr; gap: 0; } .guide nav.toc { display: none; } }
 </style>`;
+
+// The guide's contents list marks the section being read
+const tocScript = `
+  // Contents: mark the section being read
+  (() => {
+    const links = [...document.querySelectorAll('nav.toc a')], heads = links.map(a => document.getElementById(a.hash.slice(1)));
+    const mark = () => { let i = 0; heads.forEach((h, k) => { if (h && h.getBoundingClientRect().top < 120) i = k; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = links.length - 1; // at the end: the last section, which may be too short to reach the top
+      links.forEach((a, k) => a.classList.toggle('here', k === i)); };
+    addEventListener('scroll', mark, { passive: true }); mark();
+  })();
+`;
 
 const page = ({ dir, md, title, desc, withToc }) => {
   const ids = new Map(), toc = [];
@@ -85,7 +101,7 @@ const page = ({ dir, md, title, desc, withToc }) => {
   body = body.replace(/"\.\.\/site\/images\//g, '"../images/');
   // The guide's own Contents list is kept for phones; wide screens get the sidebar instead
   body = body.replace(/<h2 id="contents">Contents<\/h2>\s*<ol>/, '<h2 id="contents" class="inline-toc">Contents</h2>\n<ol class="inline-toc">');
-  const article = `<article class="doc">\n${body}</article>`;
+  const article = `<article class="doc" data-page="${dir}">\n${body}</article>`;
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -94,13 +110,15 @@ const page = ({ dir, md, title, desc, withToc }) => {
 <title>${title}</title>
 <meta name="description" content="${desc}">
 <link rel="icon" type="image/svg+xml" href="../images/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../images/icon-32.png">
 <link rel="canonical" href="https://desktoppostcard.com/${dir}/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Desktop Postcard">
 <meta property="og:url" content="https://desktoppostcard.com/${dir}/">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}">
-<meta name="twitter:card" content="summary">
+${shareImage}
+<meta name="twitter:card" content="summary_large_image">
 ${preTheme}
 ${style.replace('</style>', docStyle)}
 </head>
@@ -118,7 +136,7 @@ ${toc.map(t => `      <li><a href="#${t.id}">${t.text}</a></li>`).join('\n')}
 ${oneDown(between(site, '<footer>', '</footer>'), dir)}
 <script>
 ${theme}
-</script>
+${withToc ? tocScript : ''}</script>
 </body>
 </html>
 `;
@@ -149,6 +167,7 @@ fs.writeFileSync(path.join(out, '404.html'), `<!doctype html>
 <title>Page not found · Desktop Postcard</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/images/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/icon-32.png">
 ${preTheme}
 ${style.replace('</style>', docStyle)}
 </head>

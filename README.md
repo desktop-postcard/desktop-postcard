@@ -41,7 +41,7 @@ Each release on GitHub has `DesktopPostcard-<version>.dmg` (open it and drag Des
 
 ## Icons
 
-The app icon is an Icon Composer file, `DesktopPostcard/AppIcon.icon`, so macOS 26 and later show it with their glass and depth effects, and Xcode also makes the classic icon for macOS 15. Building it needs Xcode 26 or later. The icon's layers, the GitHub avatar and the website's stamp logo (`Design/Stamp.svg`) are all drawn by `scripts/icons.mjs`. To change them, edit the script and run it from the repository root:
+The app icon is an Icon Composer file, `DesktopPostcard/AppIcon.icon`, so macOS 26 and later show it with their glass and depth effects, and Xcode also makes the classic icon for macOS 15. Building it needs Xcode 26 or later. The icon's layers, the GitHub avatar and the website's stamp logo (`Design/Stamp.svg`, and the site's icons `site/images/icon.svg` and `icon-32.png`) are all drawn by `scripts/icons.mjs`. To change them, edit the script and run it from the repository root:
 
 ```sh
 npm install --no-save sharp
