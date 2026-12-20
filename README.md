@@ -9,6 +9,7 @@ A macOS menu bar app that sets your desktop wallpaper, on every display, to the 
 
 - Requires macOS 15 or later on a Mac with Apple Silicon.
 - Website, user guide and privacy policy: [desktoppostcard.com](https://desktoppostcard.com).
+- Install with Homebrew: `brew install --cask desktop-postcard/tap/desktop-postcard`, or download the disk image from [Releases](https://github.com/desktop-postcard/desktop-postcard/releases).
 - Checks for a new image each day and after the Mac wakes. **Source** picks whether that daily image comes from Spotlight or Bing.
 - Bing combines the photos of 12 Bing regions into one stream with no repeats, about two new photos a day. The daily image is your region's photo of the day if your Mac is set to one of the 12, otherwise the US one; the other regions' photos are in **Choose Image**. Each photo's title and caption stay in its region's language.
 - Bing marks each photo as allowed as wallpaper or not; the app skips the ones that aren't (rare), in every region, and shows the newest one that is.
@@ -76,7 +77,7 @@ One-time setup, on any computer with OpenSSL (Git for Windows includes it). No M
 
 ## Website
 
-The website is `site/`, plus pages made from `docs/user-guide.md`, `docs/privacy.md` and `docs/support.md`. `.github/workflows/website.yml` builds it with `scripts/build-site.mjs` and publishes it with GitHub Pages, with the newest release's `appcast.xml` at the site root. A release rebuilds it once `appcast.yml` has attached the feed; if that job fails, attach the feed and run Website by hand. To preview it locally (needs Node.js):
+The website is `site/`, plus pages made from `docs/user-guide.md`, `docs/privacy.md` and `docs/support.md` on `main`: a change to them goes live when it's pushed, so describe a new feature in the guide when its release is out. The download link, the version and the update feed come from the newest release. `.github/workflows/website.yml` builds it with `scripts/build-site.mjs` and publishes it with GitHub Pages, with the newest release's `appcast.xml` at the site root. A release rebuilds it once `appcast.yml` has attached the feed; if that job fails, attach the feed and run Website by hand. To preview it locally (needs Node.js):
 
 ```sh
 npm install --prefix /tmp/marked marked
