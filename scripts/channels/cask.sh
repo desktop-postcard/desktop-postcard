@@ -55,8 +55,7 @@ cask "desktop-postcard" do
   version "$version"
   sha256 "$sha"
 
-  url "https://github.com/$REPO/releases/download/v#{version}/DesktopPostcard-#{version}.$ext",
-      verified: "github.com/$REPO/"
+  url "https://github.com/$REPO/releases/download/v#{version}/DesktopPostcard-#{version}.$ext"
   name "Desktop Postcard"
   desc "Sets the daily Windows Spotlight or Bing image as the wallpaper"
   homepage "https://desktoppostcard.com/"
