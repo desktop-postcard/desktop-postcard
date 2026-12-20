@@ -60,6 +60,7 @@ jobs:
           HOMEBREW_NO_ANALYTICS: 1
         run: |
           brew tap-new --no-git desktop-postcard/check
+          brew trust desktop-postcard/check  # brew won't load casks from a tap it doesn't trust
           casks="$(brew --repository)/Library/Taps/desktop-postcard/homebrew-check/Casks"
           mkdir -p "$casks" && cp "$RUNNER_TEMP/pkg/desktop-postcard.rb" "$casks/"
           brew style --cask desktop-postcard/check/desktop-postcard
