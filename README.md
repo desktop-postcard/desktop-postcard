@@ -4,7 +4,7 @@ A macOS menu bar app that sets your desktop wallpaper, on every display, to the 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/images/guide/menu-dark.webp">
-  <img src="site/images/guide/menu-light.webp" width="720" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place and copyright, then Today's Image, Choose Image, Source, Launch at Login, About and Quit">
+  <img src="site/images/guide/menu-light.webp" width="720" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place and copyright, then Today's Image, Choose Image, Source, Launch at Login, About, Check for Updates and Quit">
 </picture>
 
 - Requires macOS 15 or later on a Mac with Apple Silicon.

@@ -24,7 +24,7 @@ There's no Dock icon. Everything starts from the menu bar menu; only **Choose Im
 
 Click the Desktop Postcard icon in the menu bar.
 
-<img src="../site/images/guide/menu-light.webp" data-light="../site/images/guide/menu-light.webp" data-dark="../site/images/guide/menu-dark.webp" width="720" height="450" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place and copyright, then Today's Image, Choose Image, Source, Launch at Login, About and Quit.">
+<img src="../site/images/guide/menu-light.webp" data-light="../site/images/guide/menu-light.webp" data-dark="../site/images/guide/menu-dark.webp" width="720" height="450" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place and copyright, then Today's Image, Choose Image, Source, Launch at Login, About, Check for Updates and Quit.">
 
 The top of the menu describes the current image: its title, the place, and the copyright. **Learn More** opens Microsoft's page about it in your browser.
 
