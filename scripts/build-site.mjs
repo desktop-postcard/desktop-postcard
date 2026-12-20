@@ -77,7 +77,7 @@ const tocScript = `
       // if its heading is on screen, otherwise the last one
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { const k = links.findIndex(a => a.hash === location.hash), r = heads[k]?.getBoundingClientRect(); i = r && r.top >= 0 && r.top < innerHeight ? k : links.length - 1; }
       links.forEach((a, k) => a.classList.toggle('here', k === i)); };
-    addEventListener('scroll', mark, { passive: true }); mark();
+    addEventListener('scroll', mark, { passive: true }); addEventListener('hashchange', mark); mark(); // hashchange: a click near the end may not scroll
   })();
 `;
 
