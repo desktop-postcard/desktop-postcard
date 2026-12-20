@@ -3,7 +3,7 @@ name: Update feed
 # Signs the release zip with the Sparkle key, writes appcast.xml and attaches it
 # to the release; the website then serves it at desktoppostcard.com/appcast.xml.
 # Called by release.yml after the release is published. Without a version
-# (from build.yml, or run by hand) it is a test: it signs a dummy zip with a
+# (from build.yml, which also runs it when Build is run by hand) it is a test: it signs a dummy zip with a
 # throwaway key, then with the real key if the secret is there, and publishes nothing.
 
 on:
@@ -12,9 +12,9 @@ on:
       version:
         type: string
         required: false
-  workflow_dispatch:
 
-# Permissions come from the caller: release.yml grants contents and actions write.
+# Permissions come from the caller: release.yml grants contents and actions write, build.yml contents read.
+# Only called, never run on its own, so it has no permissions block (one would cap release.yml's).
 
 env:
   SPARKLE_VERSION: "2.11.0"
