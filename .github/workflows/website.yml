@@ -1,8 +1,7 @@
-# Publishes the website (desktoppostcard.com) with GitHub Pages: site/ plus the user guide (/guide/, from the
-# latest release's docs/user-guide.md), the privacy policy (/privacy/) and support (/support/) pages (from
-# main's docs/), all built by scripts/build-site.mjs. The version placeholders in site/index.html become the
-# latest release's version (download link, text). Before the first release the version is 0.0.0, and the
-# guide comes from main.
+# Publishes the website (desktoppostcard.com) with GitHub Pages: site/ plus the user guide (/guide/), the
+# privacy policy (/privacy/) and support (/support/) pages, made from main's docs/ by scripts/build-site.mjs,
+# so a fix to them goes live at once. The version placeholders in site/index.html become the latest release's
+# version (download link, text). Before the first release the version is 0.0.0.
 #
 # It also serves the release's update feed (appcast.xml, for the app's Check for Updates) at the site root.
 #
@@ -46,14 +45,7 @@ jobs:
           export MARKED="$RUNNER_TEMP/marked/node_modules/marked"
           if [ -n "$tag" ]; then
             echo "Site for $tag"
-            # The user guide from the release's docs/, so it matches the download. A release without
-            # docs/ gets its guide from this checkout.
-            if git archive "$tag" docs 2>/dev/null | tar -x -C "$RUNNER_TEMP" && [ -d "$RUNNER_TEMP/docs" ]; then
-              GUIDE_DOCS="$RUNNER_TEMP/docs" node scripts/build-site.mjs _site "${tag#v}"
-            else
-              echo "No docs/ in $tag: guide from this checkout"
-              node scripts/build-site.mjs _site "${tag#v}"
-            fi
+            node scripts/build-site.mjs _site "${tag#v}"
             # The update feed (made by appcast.yml for each release), served at desktoppostcard.com/appcast.xml
             if gh release download "$tag" --pattern appcast.xml --dir _site; then echo "appcast.xml from $tag"; else echo "No appcast.xml in $tag"; fi
           else

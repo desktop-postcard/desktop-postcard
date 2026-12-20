@@ -3,9 +3,8 @@
 // The pages reuse site/index.html's styles, header, footer and theme switch, so they always match the site.
 // Run by .github/workflows/website.yml, or locally to preview:
 //   MARKED=<folder of the marked package> node scripts/build-site.mjs <output folder> [version]
-// GUIDE_DOCS can name another docs/ folder for the guide (the workflow uses the latest release's, so the
-// guide matches the downloads); privacy and support always come from this checkout (main), so a change
-// to them goes live without waiting for a release. marked (MIT) is installed only for this step.
+// All three pages come from this checkout's docs/ (main), so a fix to them goes live without waiting for a
+// release. marked (MIT) is installed only for this step.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +15,7 @@ const markedDir = process.env.MARKED || 'node_modules/marked';
 const { Marked } = await import(pathToFileURL(path.join(markedDir, 'lib/marked.esm.js')).href);
 
 const root = path.resolve(import.meta.dirname, '..');
-const guideDocs = process.env.GUIDE_DOCS || path.join(root, 'docs');
+const docs = path.join(root, 'docs');
 
 // The home page, with the version filled in
 fs.cpSync(path.join(root, 'site'), out, { recursive: true });
@@ -64,7 +63,7 @@ const docStyle = `
 const page = ({ dir, md, title, desc, withToc }) => {
   const ids = new Map(), toc = [];
   const slug = text => {
-    const base = text.toLowerCase().trim().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+    const base = text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
     const n = ids.get(base) || 0; ids.set(base, n + 1);
     return n ? `${base}-${n}` : base;
   };
@@ -73,7 +72,7 @@ const page = ({ dir, md, title, desc, withToc }) => {
     renderer: {
       // Headings get the same ids as on GitHub, so the docs' own links (#uninstalling) work
       heading({ tokens, depth }) {
-        const text = this.parser.parseInline(tokens), id = slug(text);
+        const text = this.parser.parseInline(tokens), id = slug(this.parser.parseInline(tokens, this.parser.textRenderer)); // id from the plain text
         if (depth === 2 && id !== 'contents') toc.push({ id, text });
         return `<h${depth} id="${id}">${text}</h${depth}>\n`;
       },
@@ -129,7 +128,7 @@ ${theme}
 };
 
 const read = (folder, name) => fs.readFileSync(path.join(folder, name), 'utf8');
-page({ dir: 'guide', md: read(guideDocs, 'user-guide.md'), title: 'Desktop Postcard User Guide', withToc: true,
+page({ dir: 'guide', md: read(docs, 'user-guide.md'), title: 'Desktop Postcard User Guide', withToc: true,
   desc: 'How to use Desktop Postcard: the menu, sources, Spaces and displays, Launch at Login, and uninstalling.' });
 page({ dir: 'privacy', md: read(path.join(root, 'docs'), 'privacy.md'), title: 'Desktop Postcard Privacy Policy',
   desc: 'Desktop Postcard collects nothing about you: no account, no analytics, no tracking.' });
