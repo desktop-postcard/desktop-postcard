@@ -58,6 +58,8 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_ANALYTICS: 1
+          # --online calls the GitHub API; without a token it shares the runner's 60-an-hour limit
+          HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
         run: |
           brew tap-new --no-git desktop-postcard/check
           brew trust desktop-postcard/check  # brew won't load casks from a tap it doesn't trust
