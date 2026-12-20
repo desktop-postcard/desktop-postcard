@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Desktop Postcard: a Mac desktop with a river photo as the wallpaper and the Desktop Postcard menu open">
 <meta name="twitter:card" content="summary_large_image">
-<script>try { const t = localStorage.getItem('desktoppostcard-site-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}</script>
+<script>try { if (/mac|iphone|ipad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '')) document.documentElement.classList.add('apple'); const t = localStorage.getItem('desktoppostcard-site-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}</script>
 <style>
   :root {
     --bg: #fbf8f3; --bg-soft: #f4efe6; --card: #fffdf9; --line: #e8e0d3;
@@ -86,6 +86,7 @@
   .hero { padding: 88px 0 40px; text-align: center; position: relative; overflow: hidden; }
   .hero::before { content: ""; position: absolute; inset: -40% -10% auto; height: 620px; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent); z-index: -1; }
   h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.05; letter-spacing: -.035em; margin: 0 auto 20px; max-width: 16ch; font-weight: 750; text-wrap: balance; }
+  :root.apple h1:not(.doc h1) { letter-spacing: -.02em; } /* San Francisco tightens large sizes itself; -.035em (tuned for Segoe UI) made it crowded */
   .lede { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 58ch; margin: 0 auto 32px; text-wrap: balance; }
   .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .fine { margin-top: 16px; font-size: 13.5px; color: var(--faint); }
@@ -155,6 +156,7 @@
   section.soft { background: var(--bg-soft); border-block: 1px solid var(--line); }
   section[id] { scroll-margin-top: 68px; }
   h2 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.025em; line-height: 1.12; margin: 0 0 14px; font-weight: 720; }
+  :root.apple h2:not(.doc h2) { letter-spacing: -.015em; } /* the guide pages keep their own, lighter spacing */
   .sub { color: var(--muted); font-size: 18px; max-width: 60ch; margin: 0 0 48px; }
   .center { text-align: center; } .center .sub { margin-inline: auto; }
 
