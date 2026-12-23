@@ -41,7 +41,7 @@ jobs:
           # The newest version tag, not the latest published release: appcast.yml starts this run right after
           # attaching the newest tag's feed.
           if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag=$(git tag -l 'v*' --sort=-v:refname | head -1); fi
-          npm install --prefix "$RUNNER_TEMP/marked" --no-save --no-audit --no-fund marked@18.4.2
+          npm install --prefix "$RUNNER_TEMP/marked" --no-save --no-audit --no-fund marked@18.4.4
           export MARKED="$RUNNER_TEMP/marked/node_modules/marked"
           if [ -n "$tag" ]; then
             echo "Site for $tag"
