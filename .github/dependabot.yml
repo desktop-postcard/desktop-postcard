@@ -1,5 +1,6 @@
-# Keeps the GitHub Actions used in .github/workflows current: Dependabot opens a pull request
-# when a new version is out, and the Build workflow checks that the app still builds.
+# Keeps the GitHub Actions used in .github/workflows and the website's marked package current: Dependabot opens
+# a pull request when a new version is out, and the Build workflow checks that the app still builds. No workflow
+# builds the website for a pull request, so build it locally before merging a marked update.
 # The app's one package, Sparkle, is pinned in project.yml (XcodeGen), which Dependabot can't read; it is checked by hand before each release.
 version: 2
 updates:
@@ -12,3 +13,10 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: CI
+
+  - package-ecosystem: npm # marked, which makes the website's pages from docs/ (package.json)
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: Website

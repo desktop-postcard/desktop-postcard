@@ -28,7 +28,7 @@ jobs:
     env:
       APP: build/Build/Products/Release/Desktop Postcard.app
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The app icon is an Icon Composer file (DesktopPostcard/AppIcon.icon): compiling it needs Xcode 26 or newer
       # (its icon compiler crashes on macOS 15). CI builds with the newest Xcode, on the xcode-27 runner.
@@ -198,7 +198,7 @@ jobs:
           echo "Notarized, stapled and accepted by Gatekeeper."
 
       # dmgbuild (used by scripts/make-dmg.sh) needs Python 3.11 or later.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
 
@@ -260,7 +260,7 @@ jobs:
       # Manual runs: attach the signed files to the run for one day, publish nothing.
       - name: Attach test build
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DesktopPostcard-signed-test
           path: |
@@ -273,7 +273,7 @@ jobs:
       # so this step is skipped until the repo is public.
       - name: Attest build provenance
         if: github.event_name == 'push' && !github.event.repository.private
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             ${{ env.DMG }}

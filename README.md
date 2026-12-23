@@ -80,8 +80,8 @@ One-time setup, on any computer with OpenSSL (Git for Windows includes it). No M
 The website is `site/`, plus pages made from `docs/user-guide.md`, `docs/privacy.md` and `docs/support.md` on `main`: a change to them goes live when it's pushed, so describe a new feature in the guide when its release is out. The download link, the version and the update feed come from the newest release. `.github/workflows/website.yml` builds it with `scripts/build-site.mjs` and publishes it with GitHub Pages, with the newest release's `appcast.xml` at the site root. A release rebuilds it once `appcast.yml` has attached the feed; if that job fails, attach the feed and run Website by hand. To preview it locally (needs Node.js):
 
 ```sh
-npm install --prefix /tmp/marked marked
-MARKED=/tmp/marked/node_modules/marked node scripts/build-site.mjs _site 0.1.0
+npm ci
+node scripts/build-site.mjs _site 0.1.0
 npx http-server _site
 ```
 

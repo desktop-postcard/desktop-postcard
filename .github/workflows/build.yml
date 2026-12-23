@@ -14,7 +14,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The app icon is an Icon Composer file (DesktopPostcard/AppIcon.icon): compiling it needs Xcode 26 or newer
       # (its icon compiler crashes on macOS 15). CI builds with the newest Xcode, on the xcode-27 runner.
@@ -45,7 +45,7 @@ jobs:
             CODE_SIGN_IDENTITY=- build
 
       # dmgbuild (used by scripts/make-dmg.sh) needs Python 3.11 or later.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
 
@@ -84,14 +84,14 @@ jobs:
           ditto -c -k --keepParent "$APP" DesktopPostcard.zip
           bash scripts/make-dmg.sh "$APP" DesktopPostcard.dmg
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DesktopPostcard
           path: DesktopPostcard.zip
           # Kept 1 day: the free organization has 0.5 GB of Actions storage.
           retention-days: 1
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: DesktopPostcard-dmg
           path: DesktopPostcard.dmg

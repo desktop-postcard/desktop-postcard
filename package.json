@@ -1,0 +1,9 @@
+{
+  "name": "desktop-postcard-website",
+  "description": "Packages for building the website (scripts/build-site.mjs). The app itself doesn't use them.",
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "marked": "18.4.4"
+  }
+}

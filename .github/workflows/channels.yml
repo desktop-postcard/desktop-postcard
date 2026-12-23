@@ -38,10 +38,10 @@ jobs:
 
       # The release's project.yml comes from the tag; the script from this workflow's own commit, so a run
       # by hand from main can redo an older release with a fixed script.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag }}
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: .workflow
 

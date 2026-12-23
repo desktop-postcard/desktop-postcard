@@ -2,9 +2,9 @@
 // the Markdown in docs/: the user guide (/guide/), the privacy policy (/privacy/) and support (/support/).
 // The pages reuse site/index.html's styles, header, footer and theme switch, so they always match the site.
 // Run by .github/workflows/website.yml, or locally to preview:
-//   MARKED=<folder of the marked package> node scripts/build-site.mjs <output folder> [version]
+//   npm ci && node scripts/build-site.mjs <output folder> [version]
 // All three pages come from this checkout's docs/ (main), so a fix to them goes live without waiting for a
-// release. marked (MIT) is installed only for this step.
+// release. marked (MIT) is pinned in package-lock.json and used only for this step (MARKED=<folder> uses another copy).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

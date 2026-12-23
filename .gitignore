@@ -16,10 +16,8 @@ DerivedData/
 .DS_Store
 xcuserdata/
 
-# Icon script dependency (npm install --no-save sharp)
+# npm packages: marked for the website (npm ci), sharp for the icon script (npm install --no-save sharp)
 node_modules/
-package.json
-package-lock.json
 
 # Website preview build
 _site/
