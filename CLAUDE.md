@@ -15,7 +15,7 @@ macOS 15+ menu bar app (SwiftUI) that sets the daily Windows Spotlight or Bing i
 
 ## Audits
 
-Before the owner tests bigger work, a separate auditor session reviews it read-only. Its reports are kept as `audit-<topic>.md` files (repeat reviews `audit-<topic>-round2.md`) in the shared notes folder that `CLAUDE.local.md` names, outside the repo, so they outlive any session. Fixes are confirmed by a new round, not by editing an old report.
+Before the owner tests bigger work, a separate auditor session reviews it read-only. Every release is also reviewed this way before it is published, however small: the auditor reads everything changed since the last release, and its findings are fixed or accepted by the owner first. Its reports are kept as `audit-<topic>.md` files (repeat reviews `audit-<topic>-round2.md`) in the shared notes folder that `CLAUDE.local.md` names, outside the repo, so they outlive any session. Fixes are confirmed by a new round, not by editing an old report.
 
 ## Releases
 
