@@ -123,20 +123,25 @@ check "the chosen photo is labeled \"Current wallpaper\"" 'wait_for 10 "contents
 
 # --- Keyboard ------------------------------------------------------------------------------------
 
-# Tab, then an arrow key, then Return. The arrows start at the current photo, so one step to the
-# right is another photo (or one step left, if the current photo is the last).
+# Tab, then an arrow key, then Return. The arrows start at the photo just set, so one step to the
+# right is another photo, or one step left if it's the last. If nothing changes, Tab again: the
+# click may already have put the focus on the photos, and then the first Tab moves it away.
 BEFORE=$(wallpapers)
 CHANGED=1
 ui "set frontmost to true"
 sleep 1
-for arrow in 124 123; do # right, left
-  ui "key code 48"
-  sleep 1
-  ui "key code $arrow"
-  sleep 1
-  [ $arrow = 124 ] && shot keyboard
+for keys in "48 124" "123" "48 124" "123"; do # Tab and right, left, and both again
+  for key in $keys; do
+    ui "key code $key"
+    sleep 1
+  done
+  shot keyboard
   ui "key code 36"
-  if wait_for 30 '[ "$(wallpapers)" != "$BEFORE" ]'; then CHANGED=0; break; fi
+  if wait_for 20 '[ "$(wallpapers)" != "$BEFORE" ]'; then
+    CHANGED=0
+    echo "      worked with key codes $keys, then Return"
+    break
+  fi
 done
 check "the arrow keys and Return set another photo as the wallpaper" '[ $CHANGED -eq 0 ]'
 
