@@ -34,7 +34,7 @@ The top of the menu describes the current image: its title, the place, and the c
 | Choose Image… | ⌘O | Opens a window with the last two weeks of photos to pick from. See [Choose Image](#choose-image). |
 | Source | | Picks whether the daily image comes from Windows Spotlight or Bing. |
 | Launch at Login | | Starts Desktop Postcard when you log in. |
-| About | | Shows the version and build number, like "Version 2.1.0 (6)". |
+| About | | Shows the version and build number, like "Version 2.2.0 (9)". |
 | Check for Updates… | | Checks for a new version and offers to install it. The app also checks once a day. When one is waiting, this item reads **Update Available…**. |
 | Quit | ⌘Q | Quits. The wallpaper stays as it is. |
 
@@ -58,6 +58,8 @@ Images are 4K (3840 × 2160). Spotlight follows your Mac's language and region; 
 Click **Choose Image…** in the menu to see the last two weeks of photos from both Spotlight and Bing, newest first. Each one has a preview, its title, and where it came from (for Bing, the region). The photo on your desktop has a check mark and says "Current wallpaper".
 
 - Click a photo to set it as the wallpaper on every display. It doesn't change **Source** or what the next daily image will be.
+- Or use the keyboard: the arrow keys move an outline between the photos, and Return or Space sets the outlined one.
+- With VoiceOver on, you hear "Wallpaper changed to" and the photo's title once it's set, or what went wrong.
 - **Today's Image** in the menu goes back to the daily image.
 - Command-W closes the window. While the window is open, Desktop Postcard has a Dock icon, so you can find the window again behind other windows.
 
@@ -75,9 +77,11 @@ The app checks for a new image each day and after your Mac wakes.
 
 Turn on **Launch at Login** in the menu. You can also see and change it in System Settings > General > Login Items.
 
+If macOS doesn't allow the change, Desktop Postcard tells you. Click **Open Login Items** in that message to change it there.
+
 ## Troubleshooting
 
-- **A message about being offline or about the image service, with Try Again:** the Mac was offline or Microsoft's service didn't answer. Choose **Try Again**.
+- **The menu says "You're offline." or "Couldn't load the image.":** your Mac has no internet connection, or Microsoft's service didn't answer. To try again, click the message.
 - **One Space still shows an old wallpaper:** switch to it once, and Desktop Postcard updates it.
 - **The image doesn't match your region:** Microsoft doesn't offer every region; the US images are used instead.
 - **Check for Updates asks you to move the app:** updates install only when Desktop Postcard is in your Applications folder. Quit it, drag it into Applications in the Finder, and open it from there.

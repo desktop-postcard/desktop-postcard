@@ -433,7 +433,7 @@
     let shown = false, paused = false, i = 0, next = 0;   // photo 0 is today's image
     const mark = () => cells.forEach((c, k) => {
       c.classList.toggle('cur', k === i);
-      c.querySelector('.src').textContent = photos[k].dataset.source + (k === i ? ' · Current wallpaper' : '');
+      c.querySelector('.src').textContent = (k === i ? 'Current wallpaper · ' : '') + photos[k].dataset.source;
     });
     mark();
     const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>';
