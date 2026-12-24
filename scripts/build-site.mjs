@@ -4,7 +4,8 @@
 // Run by .github/workflows/website.yml, or locally to preview:
 //   npm ci && node scripts/build-site.mjs <output folder> [version]
 // All three pages come from this checkout's docs/ (main), so a fix to them goes live without waiting for a
-// release. marked (MIT) is pinned in package-lock.json and used only for this step (MARKED=<folder> uses another copy).
+// release. It ends by checking the pages it wrote, and fails on a broken link, image or section link in them.
+// marked (MIT) is pinned in package-lock.json and used only for this step (MARKED=<folder> uses another copy).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -193,3 +194,27 @@ ${theme}
 </html>
 `);
 console.log('404: page not found');
+
+// Check what was written, so a docs edit or a marked update that breaks the pages fails here, not on the live site
+const problems = [];
+const htmlOf = file => fs.readFileSync(path.join(out, file), 'utf8');
+for (const file of ['index.html', 'guide/index.html', 'privacy/index.html', 'support/index.html', '404.html']) {
+  const html = htmlOf(file);
+  if (file.includes('/')) {
+    const article = between(html, '<article', '</article>');
+    if (!/<h1 id=/.test(article) || !/<h2 id=/.test(article) || !/<p>/.test(article)) problems.push(`${file}: headings or paragraphs are missing`);
+    if (/\]\(|\*\*|^#+ /m.test(article)) problems.push(`${file}: Markdown left as text`);
+  }
+  // Links and images, and the site's own full addresses (canonical, share picture)
+  for (const [, name, link] of html.matchAll(/\s(href|src|data-light|data-dark|content)="([^"]*)"/g)) {
+    const own = link.startsWith('https://desktoppostcard.com/');
+    if (!own && (name === 'content' || link === '#' || /^(https?:|mailto:|data:)/.test(link))) continue;
+    const url = new URL(link, `https://desktoppostcard.com/${file.replace('index.html', '')}`);
+    let target = decodeURIComponent(url.pathname.slice(1));
+    if (!target || target.endsWith('/')) target += 'index.html';
+    if (!fs.existsSync(path.join(out, target))) problems.push(`${file}: ${link} doesn't exist`);
+    else if (url.hash && !htmlOf(target).includes(`id="${decodeURIComponent(url.hash.slice(1))}"`)) problems.push(`${file}: ${link} has no such section`);
+  }
+}
+if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+console.log('links checked');
