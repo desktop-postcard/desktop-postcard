@@ -91,6 +91,8 @@ struct PhotoPickerView: View {
     /// photos (`cursor` is the one they're on), and Return or Space chooses it.
     @FocusState private var gridFocused: Bool
     @State private var cursor: String?
+    /// The outline is for the keyboard and VoiceOver: hidden after a click, even though the grid has focus then.
+    @State private var showsOutline = false
     @State private var gridWidth: CGFloat = 0
     /// Takes VoiceOver along when the arrow keys move, so it reads the photo.
     @AccessibilityFocusState private var voiceOverPhoto: String?
@@ -125,10 +127,12 @@ struct PhotoPickerView: View {
                                     item: item,
                                     isCurrent: isCurrent(item),
                                     isChoosing: choosing.map { PhotoCatalog.isSamePhoto($0, item) } ?? false,
-                                    isFocused: gridFocused && cursor == item.pickerKey,
+                                    isFocused: showsOutline && gridFocused && cursor == item.pickerKey,
                                     manager: manager
                                 ) {
-                                    cursor = item.pickerKey
+                                    showsOutline = voiceOverPhoto == item.pickerKey  // VoiceOver presses it too
+                                    // Not for a click that is ignored because another photo is loading.
+                                    if !manager.isLoading { cursor = item.pickerKey }
                                     choose(item)
                                 }
                                 .accessibilityFocused($voiceOverPhoto, equals: item.pickerKey)
@@ -139,15 +143,31 @@ struct PhotoPickerView: View {
                         .focusEffectDisabled()  // the photo the arrow keys are on has an outline instead
                         .focused($gridFocused)
                         .onChange(of: gridFocused) { _, focused in
-                            guard focused, !photos.contains(where: { $0.pickerKey == cursor }) else { return }
-                            cursor = (photos.first(where: { isCurrent($0) }) ?? photos.first)?.pickerKey
-                            if let cursor { scroll.scrollTo(cursor) }
+                            guard focused else { return }
+                            // Tab brought the focus here, not a click or the window opening.
+                            showsOutline = NSApp.currentEvent?.type == .keyDown
+                            if !photos.contains(where: { $0.pickerKey == cursor }) {
+                                resetCursor(in: photos, scroll: scroll)
+                            }
+                        }
+                        .onChange(of: voiceOverPhoto) { _, key in
+                            // VoiceOver's own keys move the outline along, so Return and Space
+                            // choose the photo it just read.
+                            guard let key else { return }
+                            cursor = key
+                            showsOutline = true
                         }
                         .onMoveCommand { direction in
                             move(direction, in: photos, scroll: scroll)
                         }
                         .onKeyPress(keys: [.return, .space], phases: .down) { _ in
                             guard let item = photos.first(where: { $0.pickerKey == cursor }) else { return .ignored }
+                            // Never choose a photo that isn't outlined: show which one it would be first.
+                            guard showsOutline else {
+                                showsOutline = true
+                                scroll.scrollTo(item.pickerKey)
+                                return .handled
+                            }
                             choose(item)
                             return .handled
                         }
@@ -194,10 +214,16 @@ struct PhotoPickerView: View {
         AccessibilityNotification.Announcement(text).post()
     }
 
+    /// Puts the outline on the current photo, or on the first one if that isn't in the list.
+    private func resetCursor(in photos: [WallpaperItem], scroll: ScrollViewProxy) {
+        cursor = (photos.first(where: { isCurrent($0) }) ?? photos.first)?.pickerKey
+        if let cursor { scroll.scrollTo(cursor) }
+    }
+
     private func move(_ direction: MoveCommandDirection, in photos: [WallpaperItem], scroll: ScrollViewProxy) {
+        showsOutline = true
         guard let index = photos.firstIndex(where: { $0.pickerKey == cursor }) else {
-            cursor = photos.first?.pickerKey
-            return
+            return resetCursor(in: photos, scroll: scroll)
         }
         let step: PhotoCatalog.Direction
         switch direction {
@@ -212,7 +238,11 @@ struct PhotoPickerView: View {
         let key = photos[PhotoCatalog.move(step, from: index, count: photos.count, columns: columnCount)].pickerKey
         cursor = key
         scroll.scrollTo(key)
-        voiceOverPhoto = key
+        // A moment later, because the grid only makes a photo's tile once it has scrolled into view.
+        Task {
+            try? await Task.sleep(for: .milliseconds(100))
+            if cursor == key { voiceOverPhoto = key }
+        }
     }
 }
 
