@@ -149,6 +149,7 @@ struct PhotoPickerView: View {
                             if !photos.contains(where: { $0.pickerKey == cursor }) {
                                 resetCursor(in: photos, scroll: scroll)
                             }
+                            if showsOutline { bringVoiceOverToCursor() }
                         }
                         .onChange(of: voiceOverPhoto) { _, key in
                             // VoiceOver's own keys move the outline along, so Return and Space
@@ -166,6 +167,7 @@ struct PhotoPickerView: View {
                             guard showsOutline else {
                                 showsOutline = true
                                 scroll.scrollTo(item.pickerKey)
+                                bringVoiceOverToCursor()
                                 return .handled
                             }
                             choose(item)
@@ -179,12 +181,17 @@ struct PhotoPickerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom) {
             if let error = manager.lastError, choosing == nil {
-                Text(error)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(8)
-                    .frame(maxWidth: .infinity)
-                    .background(.bar)
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+                    Text(error)
+                        .fontWeight(.semibold)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+                .overlay(alignment: .top) { Divider() }
             }
         }
     }
@@ -223,7 +230,9 @@ struct PhotoPickerView: View {
     private func move(_ direction: MoveCommandDirection, in photos: [WallpaperItem], scroll: ScrollViewProxy) {
         showsOutline = true
         guard let index = photos.firstIndex(where: { $0.pickerKey == cursor }) else {
-            return resetCursor(in: photos, scroll: scroll)
+            resetCursor(in: photos, scroll: scroll)
+            bringVoiceOverToCursor()
+            return
         }
         let step: PhotoCatalog.Direction
         switch direction {
@@ -238,7 +247,13 @@ struct PhotoPickerView: View {
         let key = photos[PhotoCatalog.move(step, from: index, count: photos.count, columns: columnCount)].pickerKey
         cursor = key
         scroll.scrollTo(key)
-        // A moment later, because the grid only makes a photo's tile once it has scrolled into view.
+        bringVoiceOverToCursor()
+    }
+
+    /// Has VoiceOver, if it's on, read the photo with the outline. A moment later, because the grid
+    /// only makes a photo's tile once it has scrolled into view.
+    private func bringVoiceOverToCursor() {
+        guard NSWorkspace.shared.isVoiceOverEnabled, let key = cursor else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(100))
             if cursor == key { voiceOverPhoto = key }
