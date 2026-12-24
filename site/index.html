@@ -35,11 +35,11 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #15130f; --bg-soft: #1b1814; --card: #211e19; --line: #332e27;
       --text: #f4efe7; --muted: #b3aa9c; --faint: #9d9485; --accent: #b8461b; --link: #f29a6b; --icon: #f29a6b; --paper: #2a2620;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; }
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; --ctl-ring: rgba(255,255,255,.35); --ctl-hover: rgba(84,78,70,.92); }
   }
   :root[data-theme="dark"] { --bg: #15130f; --bg-soft: #1b1814; --card: #211e19; --line: #332e27;
       --text: #f4efe7; --muted: #b3aa9c; --faint: #9d9485; --accent: #b8461b; --link: #f29a6b; --icon: #f29a6b; --paper: #2a2620;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; }
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; --ctl-ring: rgba(255,255,255,.35); --ctl-hover: rgba(84,78,70,.92); }
   .theme-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text); cursor: pointer; padding: 0; box-shadow: var(--btn-shadow, none); }
   .theme-btn:hover { background: var(--hover); }
   .theme-btn svg { width: 18px; height: 18px; }
@@ -101,9 +101,10 @@
   /* Pause control: the round icon is the button (the picture stays an image, so its menu text isn't read as the button's name); it shows on hover, keyboard focus and while paused, and a click on the picture also pauses */
   .stage { position: relative; }
   .desktop.anim { cursor: pointer; }
-  .anim-ic { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(17,19,23,.62); backdrop-filter: blur(6px); display: grid; place-items: center; opacity: 0; transition: opacity .15s; border: 0; padding: 0; cursor: pointer; color: #fff; }
+  .anim-ic { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(17,19,23,.62); backdrop-filter: blur(6px); display: grid; place-items: center; opacity: 0; transition: opacity .15s, background-color .15s; border: 0; padding: 0; cursor: pointer; color: #fff; box-shadow: 0 0 0 1px var(--ctl-ring, transparent); } /* a thin ring in dark mode, so it shows on a very dark photo */
   .anim-ic svg { width: 16px; height: 16px; fill: #fff; }
   .stage:hover .anim-ic, .anim-ic:focus-visible, .stage.paused .anim-ic { opacity: 1; }
+  @media (hover: hover) { .anim-ic:hover { background: var(--ctl-hover, rgba(17,19,23,.88)); } }
   @media (hover: none) { .anim-ic { opacity: 1; } } /* touch screens: no hover, so the button always shows */
   .anim-ic:focus-visible { outline-offset: 3px; }
   .anim-ic[hidden] { display: none; } /* with Reduce Motion there is no animation, so no button (display: grid above would show it) */
@@ -299,7 +300,7 @@
         </div>
         <button class="anim-ic" type="button" hidden></button>
         </div>
-        <figcaption class="caption"><span>The Desktop Postcard menu in the menu bar</span><span>Illustration with sample photos</span><span class="sr-only" id="shotDesc" aria-hidden="true">A Mac desktop with the Desktop Postcard menu open: the photo's title, place and copyright, Learn More, then Today's Image, Choose Image, Source, Launch at Login, About, Check for Updates, and Quit.<span id="shotMotion"> A pointer clicks Choose Image, a window shows the recent photos with the current one checked, and clicking another photo changes the wallpaper. Then Today's Image in the menu brings back today's photo.</span></span></figcaption>
+        <figcaption class="caption"><span>The Desktop Postcard menu in the menu bar</span><span>Illustration with sample photos</span><span class="sr-only" id="shotDesc" aria-hidden="true">A Mac desktop with the Desktop Postcard menu open: the photo's title, place, and copyright, Learn More, then Today's Image, Choose Image, Source, Launch at Login, About, Check for Updates, and Quit.<span id="shotMotion"> A pointer clicks Choose Image, a window shows the recent photos with the current one checked, and clicking another photo changes the wallpaper. Then Today's Image in the menu brings back today's photo.</span></span></figcaption>
       </figure>
     </div>
   </div>
@@ -313,7 +314,7 @@
         <div class="feat"><div class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h7"/><circle cx="15" cy="14" r="2"/></svg></div>
           <h3>Spotlight or Bing</h3><p>The Windows lock screen photos or Bing's image of the day, in sharp 4K.</p></div>
         <div class="feat"><div class="ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg></div>
-          <h3>Private and free</h3><p>No account, ads or tracking, and <a href="https://github.com/desktop-postcard/desktop-postcard">open source</a>. See the <a href="privacy/">privacy policy</a>.</p></div>
+          <h3>Private and free</h3><p>No account, ads, or tracking, and <a href="https://github.com/desktop-postcard/desktop-postcard">open source</a>. See the <a href="privacy/">privacy policy</a>.</p></div>
       </div>
     </div>
   </section>

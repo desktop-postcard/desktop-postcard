@@ -24,7 +24,7 @@ There's no Dock icon. Everything starts from the menu bar menu; only **Choose Im
 
 Click the Desktop Postcard icon in the menu bar.
 
-<img src="../site/images/guide/menu-light.webp" data-light="../site/images/guide/menu-light.webp" data-dark="../site/images/guide/menu-dark.webp" width="720" height="450" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place and copyright, then Today's Image, Choose Image, Source, Launch at Login, About, Check for Updates and Quit.">
+<img src="../site/images/guide/menu-light.webp" data-light="../site/images/guide/menu-light.webp" data-dark="../site/images/guide/menu-dark.webp" width="720" height="450" alt="The Desktop Postcard menu open in the menu bar, showing the photo's title, place, and copyright, then Today's Image, Choose Image, Source, Launch at Login, About, Check for Updates, and Quit.">
 
 The top of the menu describes the current image: its title, the place, and the copyright. **Learn More** opens Microsoft's page about it in your browser.
 
@@ -88,6 +88,6 @@ Spotlight images come from an undocumented Microsoft service that may change. If
 
 1. Turn off **Launch at Login**, then choose **Quit**.
 2. Drag Desktop Postcard from Applications to the Trash.
-3. To remove its settings, saved images and previews too, delete the folder `~/Library/Containers/app.desktoppostcard` (in the Finder, choose Go > Go to Folder and paste the path).
+3. To remove its settings, saved images, and previews too, delete the folder `~/Library/Containers/app.desktoppostcard` (in the Finder, choose Go > Go to Folder and paste the path).
 
 Your wallpaper stays as it was until you pick another one.
