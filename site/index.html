@@ -35,11 +35,11 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --bg: #15130f; --bg-soft: #1b1814; --card: #211e19; --line: #332e27;
       --text: #f4efe7; --muted: #b3aa9c; --faint: #9d9485; --accent: #b8461b; --link: #f29a6b; --icon: #f29a6b; --paper: #2a2620;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; --ctl-ring: rgba(255,255,255,.35); }
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; }
   }
   :root[data-theme="dark"] { --bg: #15130f; --bg-soft: #1b1814; --card: #211e19; --line: #332e27;
       --text: #f4efe7; --muted: #b3aa9c; --faint: #9d9485; --accent: #b8461b; --link: #f29a6b; --icon: #f29a6b; --paper: #2a2620;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; --ctl-ring: rgba(255,255,255,.35); }
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 18px 44px -12px rgba(0,0,0,.65); color-scheme: dark; --hover: #2e2a23; --btn-bg: #26221c; --btn-line: #433c32; --btn-shadow: none; --m-bg: rgba(38,36,34,.78); --m-text: #f5f5f7; --m-dim: #a1a1a6; --m-key: #8e8e93; --m-off: #6e6e73; --m-line: rgba(255,255,255,.14); --m-bar: rgba(0,0,0,.42); --w-bg: #282624; --w-bar: #322f2c; }
   .theme-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--btn-line); background: var(--btn-bg); color: var(--text); cursor: pointer; padding: 0; box-shadow: var(--btn-shadow, none); }
   .theme-btn:hover { background: var(--hover); }
   .theme-btn svg { width: 18px; height: 18px; }
@@ -101,7 +101,7 @@
   /* Pause control: the round icon is the button (the picture stays an image, so its menu text isn't read as the button's name); it shows on hover, keyboard focus and while paused, and a click on the picture also pauses */
   .stage { position: relative; }
   .desktop.anim { cursor: pointer; }
-  .anim-ic { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(17,19,23,.62); backdrop-filter: blur(6px); display: grid; place-items: center; opacity: 0; transition: opacity .15s, background-color .15s; border: 0; padding: 0; cursor: pointer; color: #fff; box-shadow: 0 0 0 1px var(--ctl-ring, transparent); } /* a thin ring in dark mode, so it shows on a very dark photo */
+  .anim-ic { position: absolute; z-index: 3; right: 14px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; background: rgba(17,19,23,.62); backdrop-filter: blur(6px); display: grid; place-items: center; opacity: 0; transition: opacity .15s, background-color .15s; border: 0; padding: 0; cursor: pointer; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.35); } /* a thin light ring, so it shows on dark photos */
   .anim-ic svg { width: 16px; height: 16px; fill: #fff; }
   .stage:hover .anim-ic, .anim-ic:focus-visible, .stage.paused .anim-ic { opacity: 1; }
   @media (hover: hover) { .anim-ic:hover { background: rgba(84,78,70,.92); } } /* lighter, so the change shows on dark and bright photos alike */
