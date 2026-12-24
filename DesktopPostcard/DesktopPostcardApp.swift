@@ -1,14 +1,14 @@
-import ServiceManagement
 import SwiftUI
 
 @main
 struct DesktopPostcardApp: App {
     @State private var manager = WallpaperManager()
     @State private var updater = AppUpdater()
+    @State private var loginItem = LoginItem()
 
     var body: some Scene {
         MenuBarExtra("Desktop Postcard", systemImage: "photo.on.rectangle.angled") {
-            MenuContent(manager: manager, updater: updater)
+            MenuContent(manager: manager, updater: updater, loginItem: loginItem)
         }
     }
 }
@@ -16,7 +16,7 @@ struct DesktopPostcardApp: App {
 struct MenuContent: View {
     let manager: WallpaperManager
     let updater: AppUpdater
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    let loginItem: LoginItem
 
     var body: some View {
         if let item = manager.current {
@@ -56,27 +56,16 @@ struct MenuContent: View {
         // sit under the controls; the image info above still describes the wallpaper shown.
         if let error = manager.lastError {
             Divider()
-            Text(error)
-            Button("Try Again") { Task { await manager.refresh() } }
-                .disabled(manager.isLoading)
+            // One button, because plain text in a menu is drawn dimmed and is hard to read. For the
+            // same reason it isn't disabled while loading; refresh() does nothing then.
+            Button("\(error) Try Again") { Task { await manager.refresh() } }
         }
 
         Divider()
 
         Toggle("Launch at Login", isOn: Binding(
-            get: { launchAtLogin },
-            set: { enabled in
-                do {
-                    if enabled {
-                        try SMAppService.mainApp.register()
-                    } else {
-                        try SMAppService.mainApp.unregister()
-                    }
-                } catch {
-                    NSLog("Desktop Postcard: could not change launch at login: \(error)")
-                }
-                launchAtLogin = SMAppService.mainApp.status == .enabled
-            }
+            get: { loginItem.isEnabled },
+            set: { loginItem.setEnabled($0) }
         ))
 
         Divider()

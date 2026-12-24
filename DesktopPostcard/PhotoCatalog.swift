@@ -69,6 +69,29 @@ struct PhotoCatalog: Codable, Equatable {
         }
     }
 
+    // MARK: - Moving with the arrow keys
+
+    enum Direction { case left, right, up, down }
+
+    /// How many columns the picker's grid has at a width: as many as fit at their smallest.
+    static func columnCount(width: Double, minimumTile: Double, spacing: Double) -> Int {
+        max(1, Int((width + spacing) / (minimumTile + spacing)))
+    }
+
+    /// The photo an arrow key moves to. Left and right carry on into the row before or after; up
+    /// and down stay in the column. Stays put at the ends, except that down from the last full row
+    /// goes to the last photo when the row below is too short.
+    static func move(_ direction: Direction, from index: Int, count: Int, columns: Int) -> Int {
+        switch direction {
+        case .left: return max(index - 1, 0)
+        case .right: return min(index + 1, count - 1)
+        case .up: return index >= columns ? index - columns : index
+        case .down:
+            let isInLastRow = index / columns == (count - 1) / columns
+            return isInLastRow ? index : min(index + columns, count - 1)
+        }
+    }
+
     // MARK: - Thumbnails and labels
 
     /// A small version of the photo where the service has one. Bing makes any listed size from

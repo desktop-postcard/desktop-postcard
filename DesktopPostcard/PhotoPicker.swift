@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import ImageIO
 import SwiftUI
@@ -46,7 +47,7 @@ final class PhotoPickerWindow: NSObject, NSWindowDelegate {
             window.setFrameAutosaveName(name)
             self.window = window
         }
-        NSApp.setActivationPolicy(.regular)
+        DockPresence.windowOpened(.chooseImage)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
         Task {
@@ -56,7 +57,7 @@ final class PhotoPickerWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        DockPresence.windowClosed(.chooseImage)
         // Opening Choose Image again builds a new window. The closing one drops its content once
         // it has finished closing.
         let closing = window
@@ -86,8 +87,22 @@ struct PhotoPickerView: View {
     let manager: WallpaperManager
     @State private var choosing: WallpaperItem?
 
+    /// The grid takes keyboard focus as a whole: one Tab reaches it, the arrow keys move between
+    /// photos (`cursor` is the one they're on), and Return or Space chooses it.
+    @FocusState private var gridFocused: Bool
+    @State private var cursor: String?
+    @State private var gridWidth: CGFloat = 0
+    /// Takes VoiceOver along when the arrow keys move, so it reads the photo.
+    @AccessibilityFocusState private var voiceOverPhoto: String?
+
+    private static let minimumTile: CGFloat = 220
+    private static let spacing: CGFloat = 16
     // Top-aligned, so a title that wraps to two lines doesn't push the other photos in its row down.
-    private let columns = [GridItem(.adaptive(minimum: 220, maximum: 320), spacing: 16, alignment: .top)]
+    private let columns = [
+        GridItem(
+            .adaptive(minimum: PhotoPickerView.minimumTile, maximum: 320),
+            spacing: PhotoPickerView.spacing, alignment: .top)
+    ]
 
     var body: some View {
         let photos = manager.recentPhotos
@@ -102,25 +117,42 @@ struct PhotoPickerView: View {
                         .padding()
                 }
             } else {
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: 20) {
-                        ForEach(photos, id: \.pickerKey) { item in
-                            PhotoCell(
-                                item: item,
-                                isCurrent: manager.current.map { PhotoCatalog.isSamePhoto($0, item) } ?? false,
-                                isChoosing: choosing.map { PhotoCatalog.isSamePhoto($0, item) } ?? false,
-                                manager: manager
-                            ) {
-                                choosing = item
-                                Task {
-                                    await manager.choose(item)
-                                    choosing = nil
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        LazyVGrid(columns: columns, spacing: 20) {
+                            ForEach(photos, id: \.pickerKey) { item in
+                                PhotoCell(
+                                    item: item,
+                                    isCurrent: isCurrent(item),
+                                    isChoosing: choosing.map { PhotoCatalog.isSamePhoto($0, item) } ?? false,
+                                    isFocused: gridFocused && cursor == item.pickerKey,
+                                    manager: manager
+                                ) {
+                                    cursor = item.pickerKey
+                                    choose(item)
                                 }
+                                .accessibilityFocused($voiceOverPhoto, equals: item.pickerKey)
                             }
-                            .disabled(manager.isLoading)
                         }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
+                        .focusable()
+                        .focusEffectDisabled()  // the photo the arrow keys are on has an outline instead
+                        .focused($gridFocused)
+                        .onChange(of: gridFocused) { _, focused in
+                            guard focused, !photos.contains(where: { $0.pickerKey == cursor }) else { return }
+                            cursor = (photos.first(where: { isCurrent($0) }) ?? photos.first)?.pickerKey
+                            if let cursor { scroll.scrollTo(cursor) }
+                        }
+                        .onMoveCommand { direction in
+                            move(direction, in: photos, scroll: scroll)
+                        }
+                        .onKeyPress(keys: [.return, .space], phases: .down) { _ in
+                            guard let item = photos.first(where: { $0.pickerKey == cursor }) else { return .ignored }
+                            choose(item)
+                            return .handled
+                        }
+                        .padding(20)
                     }
-                    .padding(20)
                 }
             }
         }
@@ -136,12 +168,60 @@ struct PhotoPickerView: View {
             }
         }
     }
+
+    private func isCurrent(_ item: WallpaperItem) -> Bool {
+        manager.current.map { PhotoCatalog.isSamePhoto($0, item) } ?? false
+    }
+
+    /// Sets the photo as the wallpaper and has VoiceOver say how it went, since the window only shows it.
+    private func choose(_ item: WallpaperItem) {
+        guard choosing == nil else { return announce("Still loading") }
+        choosing = item
+        Task {
+            let started = await manager.choose(item)
+            choosing = nil
+            if !started {
+                announce("Still loading")
+            } else {
+                announce(manager.lastError ?? "Wallpaper changed to \(item.title)")
+            }
+        }
+    }
+
+    private func announce(_ message: String) {
+        var text = AttributedString(message)
+        text.accessibilitySpeechAnnouncementPriority = .high  // not cut off by other speech
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    private func move(_ direction: MoveCommandDirection, in photos: [WallpaperItem], scroll: ScrollViewProxy) {
+        guard let index = photos.firstIndex(where: { $0.pickerKey == cursor }) else {
+            cursor = photos.first?.pickerKey
+            return
+        }
+        let step: PhotoCatalog.Direction
+        switch direction {
+        case .left: step = .left
+        case .right: step = .right
+        case .up: step = .up
+        case .down: step = .down
+        @unknown default: return
+        }
+        let columnCount = PhotoCatalog.columnCount(
+            width: gridWidth, minimumTile: Self.minimumTile, spacing: Self.spacing)
+        let key = photos[PhotoCatalog.move(step, from: index, count: photos.count, columns: columnCount)].pickerKey
+        cursor = key
+        scroll.scrollTo(key)
+        voiceOverPhoto = key
+    }
 }
 
 private struct PhotoCell: View {
     let item: WallpaperItem
     let isCurrent: Bool
     let isChoosing: Bool
+    /// The arrow keys are on this photo.
+    let isFocused: Bool
     let manager: WallpaperManager
     let action: () -> Void
     @State private var thumbnail: NSImage?
@@ -169,6 +249,10 @@ private struct PhotoCell: View {
                             }
                         }
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        // Only the picture dims while loading, so the text stays readable. The
+                        // photos are not disabled: that would take the keyboard and VoiceOver
+                        // away from them.
+                        .opacity(manager.isLoading ? 0.6 : 1)
                         .overlay {
                             RoundedRectangle(cornerRadius: 8)
                                 .strokeBorder(isCurrent ? Color.accentColor : .clear, lineWidth: 3)
@@ -189,7 +273,7 @@ private struct PhotoCell: View {
                     .font(.headline)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(isCurrent ? "\(PhotoCatalog.sourceLabel(for: item)) · Current wallpaper" : PhotoCatalog.sourceLabel(for: item))
+                Text(isCurrent ? "Current wallpaper · \(PhotoCatalog.sourceLabel(for: item))" : PhotoCatalog.sourceLabel(for: item))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -197,6 +281,16 @@ private struct PhotoCell: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)  // the grid has the focus; see PhotoPickerView
+        .overlay {
+            // Around the whole tile and in the text color, unlike the accent border of the current photo.
+            if isFocused {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(.primary, lineWidth: 3)
+                    .padding(-7)
+                    .accessibilityHidden(true)
+            }
+        }
         .help(item.caption.isEmpty ? item.title : item.caption)
         .accessibilityLabel("\(item.title), \(PhotoCatalog.sourceLabel(for: item))" + (isCurrent ? ", current wallpaper" : ""))
         .accessibilityAddTraits(isCurrent ? .isSelected : [])

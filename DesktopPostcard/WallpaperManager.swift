@@ -195,8 +195,9 @@ final class WallpaperManager {
     var recentPhotos: [WallpaperItem] { catalog.recent() }
 
     /// Sets a photo picked in Choose Image on every display. It doesn't change the Source or
-    /// what the daily update picks.
-    func choose(_ item: WallpaperItem) async {
+    /// what the daily update picks. Returns false if it did nothing because another image was
+    /// still loading; otherwise `lastError` says whether it worked.
+    func choose(_ item: WallpaperItem) async -> Bool {
         await run { try await self.show(item, record: false) }
     }
 
@@ -289,8 +290,10 @@ final class WallpaperManager {
         if todayItem == nil { await refresh() }
     }
 
-    private func run(_ work: @escaping () async throws -> Void) async {
-        guard !isLoading else { return }
+    /// Returns false, without doing the work, if something else is loading.
+    @discardableResult
+    private func run(_ work: @escaping () async throws -> Void) async -> Bool {
+        guard !isLoading else { return false }
         isLoading = true
         defer { isLoading = false }
         do {
@@ -299,6 +302,7 @@ final class WallpaperManager {
         } catch {
             lastError = plainMessage(for: error)
         }
+        return true
     }
 
     /// Fetches Spotlight for the Mac's region first. If that fails or comes back nearly empty (a

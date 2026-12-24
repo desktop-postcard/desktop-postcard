@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Choose Image works from the keyboard: the arrow keys move between photos, and Return or Space sets the one with the outline.
+- Choose Image: VoiceOver says when the wallpaper has changed, or what went wrong.
+- Choose Image: "Current wallpaper" comes before the source, so a long region name no longer cuts it off.
+- Choose Image stays in the Dock and the app switcher after a check for updates.
+- Error messages in the menu are easier to read. Click one to try again.
+- Launch at Login says so when macOS doesn't allow the change, and can open Login Items.
+
 ## 2.1.0
 
 - Updates itself: once a day it checks desktoppostcard.com for a new version and offers Install, Remind Me Later or Skip This Version, with the release notes. Check for Updates is in the menu. Only the IP address and the app name reach the update server.

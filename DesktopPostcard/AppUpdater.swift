@@ -109,7 +109,7 @@ private final class UserDriverDelegate: NSObject, @preconcurrency SPUStandardUse
     ) {
         if handleShowingUpdate {
             // Show the update window in the Dock and app switcher while it's open.
-            NSApp.setActivationPolicy(.regular)
+            DockPresence.windowOpened(.update)
             NSApp.activate()
         } else {
             owner?.updateAvailable = true
@@ -122,7 +122,7 @@ private final class UserDriverDelegate: NSObject, @preconcurrency SPUStandardUse
 
     func standardUserDriverWillFinishUpdateSession() {
         owner?.updateAvailable = false
-        NSApp.setActivationPolicy(.accessory)
+        DockPresence.windowClosed(.update)
     }
 }
 #else
