@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 
 - Choose Image works from the keyboard: the arrow keys move between photos, and Return or Space sets the one with the outline.
 - Choose Image: VoiceOver says when the wallpaper has changed, or what went wrong.
@@ -8,6 +8,7 @@
 - Choose Image stays in the Dock and the app switcher after a check for updates.
 - Error messages are shorter and easier to read. Click the one in the menu to try again.
 - Launch at Login says so when macOS doesn't allow the change, and can open Login Items.
+- Updater: Sparkle 2.11.1, with its safety fixes.
 
 ## 2.1.0
 
