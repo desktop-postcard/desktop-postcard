@@ -26,6 +26,32 @@ struct PhotoCatalogTests {
         #expect(Set(photos.map(\.source)) == [.spotlight, .bing])
     }
 
+    @Test func columnsFitTheWidth() {
+        func columns(_ width: Double) -> Int {
+            PhotoCatalog.columnCount(width: width, minimumTile: 220, spacing: 16)
+        }
+        #expect(columns(0) == 1)
+        #expect(columns(455) == 1)
+        #expect(columns(456) == 2)
+        #expect(columns(780) == 3)
+    }
+
+    @Test func arrowKeysMoveThroughTheGrid() {
+        // 3 columns: 0 1 2 / 3 4 5 / 6 7
+        func move(_ direction: PhotoCatalog.Direction, _ index: Int) -> Int {
+            PhotoCatalog.move(direction, from: index, count: 8, columns: 3)
+        }
+        #expect(move(.right, 2) == 3)
+        #expect(move(.right, 7) == 7)
+        #expect(move(.left, 3) == 2)
+        #expect(move(.left, 0) == 0)
+        #expect(move(.down, 1) == 4)
+        #expect(move(.down, 5) == 7)
+        #expect(move(.down, 6) == 6)
+        #expect(move(.up, 4) == 1)
+        #expect(move(.up, 1) == 1)
+    }
+
     @Test func newestFirst() {
         var catalog = PhotoCatalog()
         catalog.add([spotlight("old")], at: start)

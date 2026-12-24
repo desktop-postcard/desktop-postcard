@@ -121,6 +121,25 @@ shot chosen
 check "clicking a photo sets it as the wallpaper" '[ $CHANGED -eq 0 ]'
 check "the chosen photo is labeled \"Current wallpaper\"" 'wait_for 10 "contents | grep -qi \"current wallpaper\""'
 
+# --- Keyboard ------------------------------------------------------------------------------------
+
+# Tab, then an arrow key, then Return. The arrows start at the current photo, so one step to the
+# right is another photo (or one step left, if the current photo is the last).
+BEFORE=$(wallpapers)
+CHANGED=1
+ui "set frontmost to true"
+sleep 1
+for arrow in 124 123; do # right, left
+  ui "key code 48"
+  sleep 1
+  ui "key code $arrow"
+  sleep 1
+  [ $arrow = 124 ] && shot keyboard
+  ui "key code 36"
+  if wait_for 30 '[ "$(wallpapers)" != "$BEFORE" ]'; then CHANGED=0; break; fi
+done
+check "the arrow keys and Return set another photo as the wallpaper" '[ $CHANGED -eq 0 ]'
+
 # --- Closing -------------------------------------------------------------------------------------
 
 ui "set frontmost to true"
