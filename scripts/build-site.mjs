@@ -45,8 +45,8 @@ const docStyle = `
   .page { padding-top: 48px; padding-bottom: 96px; }
   .doc { max-width: 72ch; }
   .doc h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 20px; max-width: none; text-align: left; }
-  .doc h2 { font-size: 26px; letter-spacing: -.01em; margin: 56px 0 14px; scroll-margin-top: 88px; }
-  .doc h3 { font-size: 19px; margin: 32px 0 10px; scroll-margin-top: 88px; }
+  .doc h2 { font-size: 26px; letter-spacing: -.01em; margin: 56px 0 14px; scroll-margin-top: 8px; }
+  .doc h3 { font-size: 19px; margin: 32px 0 10px; scroll-margin-top: 8px; }
   .doc ul, .doc ol { padding-left: 22px; }
   .doc li { margin: 4px 0; }
   .doc code { font: 13.5px/1.4 ui-monospace, "SF Mono", Consolas, monospace; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
@@ -54,6 +54,7 @@ const docStyle = `
   .doc th, .doc td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .doc th { font-weight: 600; background: var(--bg-soft); }
   .doc td:nth-child(2) { white-space: nowrap; }
+  @media (max-width: 600px) { .doc th, .doc td { padding-inline: 8px; } } /* room for the visitor's own text spacing */
   .doc[data-page="privacy"] h1 + p { color: var(--muted); margin-top: -8px; } /* the effective date, under the title */
   .doc img { display: block; max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); margin: 8px 0; }
   .doc .inline-toc { display: none; }
@@ -61,11 +62,12 @@ const docStyle = `
   .guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
   .guide nav.toc { position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; font-size: 14px; }
   .guide nav.toc p { margin: 0 0 10px; font-weight: 600; }
-  .guide nav.toc ol { list-style: none; margin: 0; padding: 0; }
-  .guide nav.toc a { display: block; padding: 4px 0; color: var(--muted); text-decoration: none; }
+  .guide nav.toc ol { list-style: none; margin: 0; padding: 0; box-shadow: inset 2px 0 var(--line); }
+  .guide nav.toc a { display: block; padding: 4px 0 4px 12px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; }
   .guide nav.toc a:hover { color: var(--text); text-decoration: none; }
-  .guide nav.toc a.here { color: var(--link); }
-  @media (max-width: 900px) { .guide { grid-template-columns: 1fr; gap: 0; } .guide nav.toc { display: none; } }
+  .guide nav.toc a.here { color: var(--link); border-left-color: currentColor; } /* a line at the side too, so it isn't color alone */
+  @media (forced-colors: active) { .guide nav.toc a { border-left-color: Canvas; } .guide nav.toc a.here { border-left-color: LinkText; } } /* contrast themes draw transparent borders, which would mark every entry */
+  @media (max-width: 900px) { .guide { grid-template-columns: minmax(0, 1fr); gap: 0; } .guide nav.toc { display: none; } }
 </style>`;
 
 // The guide's contents list marks the section being read
@@ -77,7 +79,7 @@ const tocScript = `
       // At the end of the page the last sections may be too short to reach the top: mark the entry that was clicked
       // if its heading is on screen, otherwise the last one
       if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { const k = links.findIndex(a => a.hash === location.hash), r = heads[k]?.getBoundingClientRect(); i = r && r.top >= 0 && r.top < innerHeight ? k : links.length - 1; }
-      links.forEach((a, k) => a.classList.toggle('here', k === i)); };
+      links.forEach((a, k) => { a.classList.toggle('here', k === i); if (k === i) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }); };
     addEventListener('scroll', mark, { passive: true }); addEventListener('hashchange', mark); mark(); // hashchange: a click near the end may not scroll
   })();
 `;
