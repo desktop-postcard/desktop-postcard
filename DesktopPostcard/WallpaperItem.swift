@@ -45,16 +45,16 @@ func plainMessage(for error: Error) -> String {
         switch urlError.code {
         case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed,
              .internationalRoamingOff:
-            return "You're offline, so there's no new image."
+            return "You're offline."
         default:
-            return "The image service isn't responding."
+            return "Couldn't load the image."
         }
     }
     if error is DecodingError {
         return "The image service has changed. An app update may fix this."
     }
     switch error as? WallpaperError {
-    case .badResponse: return "The image service isn't responding."
+    case .badResponse: return "Couldn't load the image."
     case .noImages: return "The image service has no images right now."
     case nil: return "Couldn't set the wallpaper. \(error.localizedDescription)"
     }

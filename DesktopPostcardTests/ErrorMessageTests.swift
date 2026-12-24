@@ -5,14 +5,14 @@ import Testing
 @Suite("Error messages")
 struct ErrorMessageTests {
     @Test func offline() {
-        #expect(plainMessage(for: URLError(.notConnectedToInternet)) == "You're offline, so there's no new image.")
-        #expect(plainMessage(for: URLError(.networkConnectionLost)) == "You're offline, so there's no new image.")
+        #expect(plainMessage(for: URLError(.notConnectedToInternet)) == "You're offline.")
+        #expect(plainMessage(for: URLError(.networkConnectionLost)) == "You're offline.")
     }
 
     @Test func serviceNotResponding() {
-        #expect(plainMessage(for: URLError(.timedOut)) == "The image service isn't responding.")
-        #expect(plainMessage(for: URLError(.cannotFindHost)) == "The image service isn't responding.")
-        #expect(plainMessage(for: WallpaperError.badResponse) == "The image service isn't responding.")
+        #expect(plainMessage(for: URLError(.timedOut)) == "Couldn't load the image.")
+        #expect(plainMessage(for: URLError(.cannotFindHost)) == "Couldn't load the image.")
+        #expect(plainMessage(for: WallpaperError.badResponse) == "Couldn't load the image.")
     }
 
     @Test func serviceChangedItsFormat() {

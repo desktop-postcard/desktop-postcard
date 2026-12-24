@@ -6,7 +6,7 @@
 - Choose Image: VoiceOver says when the wallpaper has changed, or what went wrong.
 - Choose Image: "Current wallpaper" comes before the source, so a long region name no longer cuts it off.
 - Choose Image stays in the Dock and the app switcher after a check for updates.
-- Error messages in the menu are easier to read. Click one to try again.
+- Error messages are shorter and easier to read. Click the one in the menu to try again.
 - Launch at Login says so when macOS doesn't allow the change, and can open Login Items.
 
 ## 2.1.0
