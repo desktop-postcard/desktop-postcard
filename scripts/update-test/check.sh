@@ -11,6 +11,10 @@
 # throwaway key, so nothing is published and the real key isn't needed. The copies are signed with the
 # Developer ID, like a release, but not notarized. Replaces /Applications/Desktop Postcard.app, so run
 # it on a runner only.
+#
+# Not covered: the real feed address and key, the download from GitHub, Gatekeeper, an update that was
+# already downloaded in the background, and whether a wrongly signed update is refused. The first
+# update is skipped, and says so, when the newest release already has this build number.
 set -uo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "Run this on a GitHub runner only: it replaces the installed app."; exit 1; }
 
@@ -24,7 +28,7 @@ FEED="$WORK/feed"
 mkdir -p "$FEED"
 FAILED=0
 SERVER=""
-trap '[ -n "$SERVER" ] && kill "$SERVER" 2>/dev/null; rm -rf "$WORK"' EXIT
+trap '[ -n "$SERVER" ] && { kill "$SERVER"; wait "$SERVER"; } 2>/dev/null; rm -rf "$WORK"' EXIT
 
 pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1"; FAILED=1; }
@@ -86,7 +90,7 @@ XML
 # Clicking a status item through System Events waits until its menu closes, so it runs in the
 # background while the menu item is clicked.
 click_check_for_updates() {
-  ui "click menu bar item 1 of menu bar 2" &
+  ui "click menu bar item 1 of menu bar 2" > /dev/null &
   local clicker=$!
   sleep 2
   ui 'click (first menu item of menu 1 of menu bar item 1 of menu bar 2 whose name starts with "Check for Updates" or name starts with "Update Available")' > /dev/null
@@ -124,7 +128,8 @@ update() { # <what> <old app> <new app>
     diagnose; return
   fi
 
-  # Install Update downloads and unpacks it, then Install and Relaunch replaces the app.
+  # Install Update downloads the update, replaces the app and opens it again. Sparkle shows Install and
+  # Relaunch only for an update it had already downloaded.
   for _ in $(seq 1 180); do
     pressed=$("$WORK/ax-press" "$NAME" "Install Update" "Install and Relaunch" 2>/dev/null) && echo "      pressed $pressed"
     [ "$(build_of "$INSTALLED")" = "$new_build" ] && [ -n "$(pid)" ] && [ "$(pid)" != "$old_pid" ] && break
@@ -139,14 +144,15 @@ update() { # <what> <old app> <new app>
   [ "$(build_of "$INSTALLED")" = "$new_build" ] || diagnose
 }
 
-# Shown only after a failure. No signing details: the job masks them, and Authority lines are left out.
+# Shown only after a failure. Lines that name the signer are left out. The job also masks those names,
+# but only whole ones, so never cut a line short: half a name would be printed.
 diagnose() {
   echo "      installed: $(label "$INSTALLED" 2>/dev/null), running: $(pid)"
   echo "      windows:"; texts | sort -u | sed 's/^/        /' | head -40
   echo "      feed requests:"; tail -20 "$WORK/server.log" | sed 's/^/        /'
   echo "      Sparkle's log:"
   log show --last 6m --style compact --predicate 'subsystem BEGINSWITH "org.sparkle-project" OR process IN {"Autoupdate", "Updater", "Installer"} OR (process == "Desktop Postcard" AND eventMessage CONTAINS[c] "sparkle")' 2>/dev/null \
-    | grep -v -i authority | tail -60 | cut -c1-300 | sed 's/^/        /'
+    | grep -v -i -E 'authority|teamidentifier|team id|developer id|subject\.' | tail -60 | sed 's/^/        /'
 }
 
 THIS_BUILD=$(build_of "$THIS")
