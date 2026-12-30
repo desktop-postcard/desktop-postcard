@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updater: Sparkle 2.11.2, with its safety fixes.
+
 ## 2.2.0
 
 - Choose Image works from the keyboard: the arrow keys move between photos, and Return or Space sets the one with the outline.
