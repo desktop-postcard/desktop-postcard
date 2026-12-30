@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.1
 
 - Updater: Sparkle 2.11.2, with its safety fixes.
 
