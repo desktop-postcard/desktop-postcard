@@ -34,7 +34,7 @@ The top of the menu describes the current image: its title, the place, and the c
 | Choose Image… | ⌘O | Opens a window with the last two weeks of photos to pick from. See [Choose Image](#choose-image). |
 | Source | | Picks whether the daily image comes from Windows Spotlight or Bing. |
 | Launch at Login | | Starts Desktop Postcard when you log in. |
-| About | | Shows the version and build number, like "Version 2.2.0 (9)". |
+| About | | Shows the version and build number, like "Version 2.2.1 (11)". |
 | Check for Updates… | | Checks for a new version and offers to install it. The app also checks once a day. When one is waiting, this item reads **Update Available…**. |
 | Quit | ⌘Q | Quits. The wallpaper stays as it is. |
 
