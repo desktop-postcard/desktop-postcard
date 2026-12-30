@@ -1,0 +1,129 @@
+name: Update test
+
+# Updates the real app through Check for Updates on GitHub's Mac (scripts/update-test/check.sh): the
+# newest release to this version, then this version to a higher build. Run it before a release that
+# changes Sparkle, the signing or the updater: gh workflow run update-test.yml --ref <branch>
+# It signs its copies with the Developer ID, because macOS and Sparkle treat ad-hoc apps differently.
+# It publishes nothing, uploads nothing and never uses the real update key.
+on:
+  workflow_dispatch:
+  # Also when the test itself changes (on any branch): GitHub only offers running by hand once a
+  # workflow is on main.
+  push:
+    branches: ["**"] # branches only, so a release tag doesn't run it
+    paths:
+      - scripts/update-test/**
+      - .github/workflows/update-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  update-test:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Xcode 27 or newer
+        run: |
+          # The newest Xcode that isn't a beta. Decided by the build number, not the folder name: betas
+          # have four digits after the letter (27C5035i), releases fewer (27A266a, 27B52), and a release can
+          # still sit in a "Release_Candidate" folder (27.3 final is the RC's build, 27C47).
+          x=$(for a in /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app; do
+            [ -d "$a" ] || continue
+            build=$(/usr/libexec/PlistBuddy -c "Print :ProductBuildVersion" "$a/Contents/version.plist" 2>/dev/null || true)
+            case "$build" in ("" | *[A-Z][0-9][0-9][0-9][0-9]*) continue ;; esac
+            echo "$a"
+          done | sort -V | tail -1)
+          if [ -z "$x" ]; then echo "No released Xcode 27 or newer on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
+      - name: Build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project DesktopPostcard.xcodeproj -scheme DesktopPostcard \
+            -configuration Release -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- build
+
+      - name: Get the newest release and Sparkle's tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/released" "$RUNNER_TEMP/sparkle"
+          gh release download -R "$GITHUB_REPOSITORY" -p 'DesktopPostcard-*.zip' -D "$RUNNER_TEMP/released"
+          ditto -x -k "$RUNNER_TEMP"/released/DesktopPostcard-*.zip "$RUNNER_TEMP/released"
+          # The version and checksum that sign real updates.
+          V=$(sed -n 's/^  SPARKLE_VERSION: "\(.*\)"/\1/p' .github/workflows/appcast.yml)
+          SHA=$(sed -n 's/^  SPARKLE_SHA256: //p' .github/workflows/appcast.yml)
+          gh release download "$V" -R sparkle-project/Sparkle -p "Sparkle-$V.tar.xz" -D "$RUNNER_TEMP"
+          echo "$SHA  $RUNNER_TEMP/Sparkle-$V.tar.xz" | shasum -a 256 -c -
+          tar -xJf "$RUNNER_TEMP/Sparkle-$V.tar.xz" -C "$RUNNER_TEMP/sparkle"
+
+      # The same step as in release.yml.
+      - name: Import Developer ID certificate
+        env:
+          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MAC_CERT_P12_BASE64" ] || [ -z "$MAC_CERT_PASSWORD" ]; then
+            echo "MAC_CERT_P12_BASE64 and MAC_CERT_PASSWORD secrets are required"
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          printf '%s' "$MAC_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MAC_CERT_PASSWORD" \
+            -T /usr/bin/codesign > /dev/null 2>&1
+          rm -f "$RUNNER_TEMP/cert.p12"
+          # Prints every key attribute (including the holder name), so its output is discarded.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
+            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null 2>&1
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          # Read the identity without printing it, then mask every part of it.
+          LINE=$(security find-identity -v -p codesigning "$KEYCHAIN" 2>/dev/null \
+            | grep '"Developer ID Application: ' | head -n 1 || true)
+          if [ -z "$LINE" ]; then
+            echo "No Developer ID Application identity in the certificate"
+            exit 1
+          fi
+          IDENTITY=$(printf '%s' "$LINE" | sed -E 's/^[^"]*"(.*)"[^"]*$/\1/')
+          HOLDER=$(printf '%s' "$IDENTITY" | sed -E 's/^Developer ID Application: (.*) \([A-Z0-9]+\)$/\1/')
+          TEAM=$(printf '%s' "$IDENTITY" | sed -E 's/^.*\(([A-Z0-9]+)\)$/\1/')
+          for VALUE in "$IDENTITY" "$HOLDER" "$TEAM" "${APPLE_TEAM_ID:-}"; do
+            if [ -n "$VALUE" ]; then echo "::add-mask::$VALUE"; fi
+          done
+          # The certificate must be the owner's: its team has to match the APPLE_TEAM_ID secret, so a
+          # swapped certificate stops the release. This check is the secret's only use; neither is printed.
+          if [ -z "${APPLE_TEAM_ID:-}" ] || [ "$TEAM" != "$APPLE_TEAM_ID" ]; then
+            echo "The signing certificate's team doesn't match the APPLE_TEAM_ID secret"
+            exit 1
+          fi
+          # Single words of the name too, in case a tool prints them on their own.
+          for WORD in $HOLDER; do
+            if [ ${#WORD} -ge 3 ]; then echo "::add-mask::$WORD"; fi
+          done
+          # Only the certificate's SHA-1 hash is passed on; it holds no name.
+          echo "SIGNING_HASH=$(printf '%s' "$LINE" | awk '{print $2}')" >> "$GITHUB_ENV"
+
+      - name: Update the app
+        run: |
+          bash scripts/update-test/check.sh "build/Build/Products/Release/Desktop Postcard.app" \
+            "$RUNNER_TEMP/released/Desktop Postcard.app" "$RUNNER_TEMP/sparkle/bin"
+
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" > /dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/cert.p12"
