@@ -64,7 +64,7 @@ pwsh scripts/screenshots.ps1
 xcodebuild test -project DesktopPostcard.xcodeproj -scheme DesktopPostcard -destination "platform=macOS"
 ```
 
-GitHub Actions runs them on every push to `main` and every pull request (`tests.yml`). Every other day, `live-check.yml` also checks that the real Spotlight and Bing services still answer the way the app expects (`scripts/check-services.mjs`), since the Spotlight service is undocumented and may change.
+GitHub Actions runs them on every push to `main` and every pull request (`tests.yml`). Every other day, `live-check.yml` also checks that the real Spotlight and Bing services still answer the way the app expects (`scripts/check-services.mjs`), since the Spotlight service is undocumented and may change. `sparkle-advisories.yml` checks Sparkle's security advisories on the same days, against the Sparkle version in `project.yml` and in the newest release (`scripts/check-sparkle-advisories.mjs`, which has a list for advisories that don't affect the app).
 ## Updates
 
 Each release's `release.yml` run signs the zip with the Sparkle EdDSA key and attaches `appcast.xml` (one item, the CHANGELOG section as release notes) to the release; the website serves it at `https://desktoppostcard.com/appcast.xml`.
