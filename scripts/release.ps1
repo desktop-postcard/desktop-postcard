@@ -66,10 +66,21 @@ for ($i = 0; $i -lt 30 -and -not $runId; $i++) {
 if (-not $runId) { throw 'Release workflow run did not start.' }
 
 # Build and sign, then the approval, which can take as long as it needs, then publish.
+# Stops waiting once the release is published: Homebrew and the update feed can take hours to get a Mac.
 $told = $false
+$failures = 0
+$published = $false
 while ($true) {
     $run = gh run view $runId --json status,conclusion,url 2>$null | ConvertFrom-Json
-    if ($run.status -eq 'completed') { break }
+    if (-not $run) {
+        if (++$failures -ge 20) { throw "GitHub hasn't answered for 5 minutes. $tag is pushed; look at run $runId." }
+        Start-Sleep -Seconds 15
+        continue
+    }
+    $failures = 0
+    gh release view $tag --json tagName 2>$null | Out-Null
+    $published = $LASTEXITCODE -eq 0
+    if ($published -or $run.status -eq 'completed') { break }
     if ($run.status -eq 'waiting' -and -not $told) {
         $told = $true
         $environment = gh api 'repos/{owner}/{repo}/environments/release' --jq '.id'
@@ -79,11 +90,10 @@ while ($true) {
     }
     Start-Sleep -Seconds 15
 }
+if (-not $published) { throw "$tag isn't published, the Release workflow ended with '$($run.conclusion)': $($run.url)" }
 if ($run.conclusion -ne 'success') {
-    gh release view $tag --json tagName 2>$null | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "$tag isn't published, the Release workflow ended with '$($run.conclusion)': $($run.url)" }
-    # Published, but Homebrew or the update feed didn't finish, often because GitHub had no free Mac.
-    Write-Warning "$tag is published, but a later job didn't finish. Run it again: gh run rerun $runId --failed"
+    # A job "cancelled" without any steps got no free Mac from GitHub.
+    Write-Warning "$tag is published. Check that Homebrew and the update feed finish too: $($run.url). If one fails: gh run rerun $runId --failed"
 }
 
 if (-not $CopyFolder) {

@@ -276,8 +276,8 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" > /dev/null 2>&1 || true
           rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/notary.json"
 
-      # What the publish job releases, kept for a week in case the approval takes a while, or, when run by
-      # hand, the test build, kept for one day.
+      # What the publish job releases, or, when run by hand, the test build. For one day only: the repo is
+      # public, so anyone signed in to GitHub can download these before (or without) an approval.
       - name: Attach the signed files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -286,7 +286,7 @@ jobs:
             ${{ env.DMG }}
             ${{ env.ZIP }}
             SHA256SUMS.txt
-          retention-days: ${{ github.event_name == 'push' && 7 || 1 }}
+          retention-days: 1
 
   # For tag pushes only. Waits for the owner's approval (see CLAUDE.md, Releases), then publishes the files
   # signed above. Runs no build tools and never sees the certificate.
