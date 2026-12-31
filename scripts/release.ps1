@@ -3,8 +3,9 @@
 #   1. Bump MARKETING_VERSION (and CURRENT_PROJECT_VERSION) in project.yml and commit.
 #   2. Run: pwsh scripts/release.ps1
 #
-# Pushes the commit, waits for the Tests workflow to pass on it, then tags v<version>,
-# pushes the tag, waits for the Release workflow, then downloads
+# Pushes the commit, waits for the Tests workflow to pass on it, then tags v<version> and pushes
+# the tag. The Release workflow builds and signs, then waits: approve or reject it with the command
+# this prints, only on the owner's yes or no for this version. Once it has published, this downloads
 # DesktopPostcard-<version>.dmg, DesktopPostcard-<version>.zip and SHA256SUMS.txt into
 # <copy folder>\<version>\Mac, and writes a source zip into <copy folder>\<version>\Source.
 #
@@ -29,6 +30,12 @@ if ((git branch --show-current) -ne 'main') { throw 'Releases come from main: sw
 if (git status --porcelain) { throw 'Working tree has uncommitted changes; commit them first.' }
 git fetch --tags --quiet
 if (git tag --list $tag) { throw "Tag $tag already exists. Bump MARKETING_VERSION in project.yml first." }
+
+# Without a required reviewer the Release workflow stops before it signs anything.
+$rules = gh api 'repos/{owner}/{repo}/environments/release' --jq '.protection_rules[].type'
+if ($LASTEXITCODE -ne 0 -or $rules -notcontains 'required_reviewers') {
+    throw "The repository has no 'release' environment with a required reviewer (see CLAUDE.md, Releases)."
+}
 
 git push --quiet origin HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Could not push main (is it behind origin/main?), so nothing was tagged.' }
@@ -58,8 +65,26 @@ for ($i = 0; $i -lt 30 -and -not $runId; $i++) {
 }
 if (-not $runId) { throw 'Release workflow run did not start.' }
 
-gh run watch $runId --exit-status
-if ($LASTEXITCODE -ne 0) { throw "Release workflow failed: gh run view $runId --log-failed" }
+# Build and sign, then the approval, which can take as long as it needs, then publish.
+$told = $false
+while ($true) {
+    $run = gh run view $runId --json status,conclusion,url 2>$null | ConvertFrom-Json
+    if ($run.status -eq 'completed') { break }
+    if ($run.status -eq 'waiting' -and -not $told) {
+        $told = $true
+        $environment = gh api 'repos/{owner}/{repo}/environments/release' --jq '.id'
+        Write-Host "$tag is built and signed, and nothing is published yet: $($run.url)"
+        Write-Host "Only on the owner's answer for this version (state=approved or state=rejected):"
+        Write-Host "  gh api -X POST 'repos/{owner}/{repo}/actions/runs/$runId/pending_deployments' -F 'environment_ids[]=$environment' -f state=approved -f comment='$tag'"
+    }
+    Start-Sleep -Seconds 15
+}
+if ($run.conclusion -ne 'success') {
+    gh release view $tag --json tagName 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "$tag isn't published, the Release workflow ended with '$($run.conclusion)': $($run.url)" }
+    # Published, but Homebrew or the update feed didn't finish, often because GitHub had no free Mac.
+    Write-Warning "$tag is published, but a later job didn't finish. Run it again: gh run rerun $runId --failed"
+}
 
 if (-not $CopyFolder) {
     Write-Host "Release $tag published. No .release-folder file, so nothing was copied locally."

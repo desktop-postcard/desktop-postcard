@@ -37,7 +37,7 @@ The app updates itself with [Sparkle](https://sparkle-project.org). `AppUpdater.
 
 ## Releases
 
-Each release on GitHub has `DesktopPostcard-<version>.dmg` (open it and drag Desktop Postcard to Applications), the same app as `DesktopPostcard-<version>.zip`, and `SHA256SUMS.txt` with the checksums of both. The app and the disk image are signed with a Developer ID certificate and notarized by Apple, so they open without a Gatekeeper warning. Releases are made with `pwsh scripts/release.ps1`; the disk image comes from `scripts/make-dmg.sh`.
+Each release on GitHub has `DesktopPostcard-<version>.dmg` (open it and drag Desktop Postcard to Applications), the same app as `DesktopPostcard-<version>.zip`, and `SHA256SUMS.txt` with the checksums of both. The app and the disk image are signed with a Developer ID certificate and notarized by Apple, so they open without a Gatekeeper warning. Releases are made with `pwsh scripts/release.ps1`, and GitHub publishes one only after the owner approves it; the disk image comes from `scripts/make-dmg.sh`.
 
 ## Icons
 

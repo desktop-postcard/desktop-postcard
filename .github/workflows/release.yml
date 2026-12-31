@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a v<version> tag (scripts/release.ps1) builds, signs with Developer ID, notarizes,
-# staples and publishes the GitHub Release. Running it by hand (workflow_dispatch) does the
+# staples, waits for the owner's approval (the "release" environment) and publishes the GitHub Release.
+# Running it by hand (workflow_dispatch) does the
 # same but publishes nothing: the signed DMG and zip are attached to the run for one day, for testing.
 #
 # Privacy: the certificate holder name and Team ID must never appear in the log. The signing
@@ -22,6 +23,9 @@ jobs:
   release:
     runs-on: xcode-27
     timeout-minutes: 45
+    permissions:
+      actions: read # reads the release environment's rules
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
     env:
@@ -30,6 +34,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Before anything is signed. Runs by hand check it too, so a missing rule shows up before a release.
+      - name: Check that a release needs an approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check-approval.sh
 
       # The app icon is an Icon Composer file (DesktopPostcard/AppIcon.icon): compiling it needs Xcode 26 or newer
       # (its icon compiler crashes on macOS 15). CI builds with the newest Xcode, on the xcode-27 runner.
@@ -266,7 +276,8 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" > /dev/null 2>&1 || true
           rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/notary.json"
 
-      # Kept on the run for one day: what the publish job releases, or, when run by hand, the test build.
+      # What the publish job releases, kept for a week in case the approval takes a while, or, when run by
+      # hand, the test build, kept for one day.
       - name: Attach the signed files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -275,15 +286,18 @@ jobs:
             ${{ env.DMG }}
             ${{ env.ZIP }}
             SHA256SUMS.txt
-          retention-days: 1
+          retention-days: ${{ github.event_name == 'push' && 7 || 1 }}
 
-  # For tag pushes only. Runs no build tools and never sees the certificate.
+  # For tag pushes only. Waits for the owner's approval (see CLAUDE.md, Releases), then publishes the files
+  # signed above. Runs no build tools and never sees the certificate.
   publish:
     needs: release
     if: github.event_name == 'push'
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read # reads the environment's rules
       contents: write # the release
       id-token: write # build provenance attestations
       attestations: write
@@ -295,6 +309,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Again, in case the environment was changed or removed since.
+      - name: Check that this release needed an approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check-approval.sh
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
