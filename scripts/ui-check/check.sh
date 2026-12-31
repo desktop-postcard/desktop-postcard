@@ -166,6 +166,23 @@ about_text() { "$AX_TEXT" "$PROCESS" --all 2>/dev/null; }
 check "About shows the version" 'wait_for 10 "about_text | grep -q \"Version \""'
 check "About links to the user guide and the privacy policy" 'about_text | grep -q "User Guide" && about_text | grep -q "Privacy Policy"'
 shot about
+# Clicks a link in About with the mouse, up to three times: a click can be lost while a window comes
+# to the front. Passes once a browser has that page open.
+opens_page() { # <link text> <address>
+  "$AX_TEXT" --pages | grep -qxF "$2" && { echo "      $2 was already open"; return 1; }
+  for _ in 1 2 3; do
+    ui "set frontmost to true"
+    sleep 1
+    "$AX_TEXT" "$PROCESS" --click "$1" | sed 's/^/      /'
+    wait_for 20 "\"$AX_TEXT\" --pages | grep -qxF \"$2\"" && return 0
+  done
+  echo "      pages open: $("$AX_TEXT" --pages | sort -u | tr '\n' ' ')"
+  return 1
+}
+check "User Guide in About opens the guide in the browser" 'opens_page "User Guide" "https://desktoppostcard.com/guide/"'
+shot about-guide
+check "Privacy Policy in About opens the policy in the browser" 'opens_page "Privacy Policy" "https://desktoppostcard.com/privacy/"'
+shot about-privacy
 ui "set frontmost to true"
 ui "keystroke \"w\" using command down"
 sleep 2
