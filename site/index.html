@@ -410,12 +410,18 @@
   // The postcard demo: click Choose Image, the menu closes and the window opens; click another photo, and the
   // wallpaper changes; close the window, then open the menu, where Today's Image is now enabled, and click it
   // to go back to today's photo; then do it again with the next photo. Runs only while the
-  // postcard is on screen, and not at all with Reduce Motion (turned on later, it pauses the demo).
-  (() => {
+  // postcard is on screen, and not at all while Reduce Motion is on: turned on later, it
+  // pauses the demo, and turned off again, the demo starts or plays on (unless the visitor paused it).
+  (function demo() {
     const desk = document.querySelector('.desktop'), stage = document.querySelector('.stage');
     if (!desk) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduce.matches) { document.querySelector('#shotMotion').remove(); return; } // nothing moves, so the description stops at the menu
+    if (reduce.matches) { // nothing moves, so the description stops at the menu, until the setting is turned off
+      const motion = document.querySelector('#shotMotion'), desc = motion.parentElement;
+      motion.remove();
+      reduce.addEventListener('change', () => { desc.append(motion); demo(); }, { once: true });
+      return;
+    }
     const photos = [...desk.querySelectorAll(':scope > img')], ptr = desk.querySelector('.pointer');
     const menu = desk.querySelector('.menu'), icon = desk.querySelector('.menubar .item.open'), pick = document.querySelector('#demoPick');
     const today = document.querySelector('#demoToday');
@@ -431,7 +437,7 @@
       c.querySelector('.src').textContent = p.dataset.source;
       grid.append(c); return c;
     });
-    let shown = false, paused = false, i = 0, next = 0;   // photo 0 is today's image
+    let shown = false, paused = false, byMotion = false /* the setting paused it, not the visitor */, i = 0, next = 0;   // photo 0 is today's image
     const mark = () => cells.forEach((c, k) => {
       c.classList.toggle('cur', k === i);
       c.querySelector('.src').textContent = (k === i ? 'Current wallpaper · ' : '') + photos[k].dataset.source;
@@ -443,10 +449,11 @@
     const ic = desk.parentElement.querySelector('.anim-ic');
     desk.classList.add('anim'); ic.hidden = false;
     const show = () => { desk.parentElement.classList.toggle('paused', paused); ic.innerHTML = paused ? PLAY : PAUSE; ic.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation'); };
-    const toggle = () => { paused = !paused; show(); };
+    const toggle = () => { paused = !paused; byMotion = false; show(); };
     desk.addEventListener('click', toggle);
     ic.addEventListener('click', toggle);
-    reduce.addEventListener('change', () => { if (reduce.matches && !paused) toggle(); });
+    // Reduce Motion switched while the page is open: pause, or play on what the setting had paused
+    reduce.addEventListener('change', () => { if (reduce.matches ? paused : !byMotion) return; paused = byMotion = reduce.matches; show(); });
     show();
     // Watches the frame, not the drawing: on phones the drawing is 1.6 times wider than the frame, so at most 39% of it can show
     new IntersectionObserver(([e]) => { shown = e.isIntersecting; }, { threshold: .4 }).observe(desk.parentElement);
