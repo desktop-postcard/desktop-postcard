@@ -27,7 +27,7 @@ struct MenuContent: View {
             if !item.copyright.isEmpty {
                 Text(item.copyright)
             }
-            if let url = item.infoURL {
+            if let url = item.learnMoreURL {
                 Button("Learn More") { NSWorkspace.shared.open(url) }
             }
         } else {

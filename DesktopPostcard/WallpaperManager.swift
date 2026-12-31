@@ -8,6 +8,8 @@ final class WallpaperManager {
     private(set) var source: SourceKind
     private(set) var current: WallpaperItem?
     private(set) var isLoading = false
+    /// Set when Source changes while an image loads: the new source's image loads right after it.
+    private var sourceChangedWhileLoading = false
     private(set) var lastError: String?
 
     /// Recent photos from both sources for Choose Image, and whether it's looking for new ones.
@@ -28,6 +30,8 @@ final class WallpaperManager {
     private var positions: [SourceKind: Int] = [:]
     private var todayItems: [SourceKind: WallpaperItem] = [:]
     private var todayDates: [SourceKind: Date] = [:]
+    /// When Bing's next photo is due, which is rarely at the Mac's own midnight.
+    private var bingNextCheck: Date?
     private static let historyLimit = 50
 
     private var history: [WallpaperItem] {
@@ -42,9 +46,14 @@ final class WallpaperManager {
 
     var canGoBack: Bool { position > 0 }
 
-    /// The image the daily check picked for the active source today, if it has run today.
+    /// The image the daily check picked for the active source today, if it has run today and, for
+    /// Bing, no newer photo is due yet.
     var todayItem: WallpaperItem? {
-        isToday(todayDates[source]) ? todayItems[source] : nil
+        guard isToday(todayDates[source]) else { return nil }
+        if source == .bing {
+            guard let bingNextCheck, Date() < bingNextCheck else { return nil }
+        }
+        return todayItems[source]
     }
 
     var isShowingToday: Bool {
@@ -58,6 +67,7 @@ final class WallpaperManager {
         static let source = "source"
         static let current = "currentItem"
         static let lastRefresh = "lastRefresh"
+        static let bingNextCheck = "bingNextCheck"
         static let seen = "seenIDs"
         static let shownBingNames = "shownBingNames"
         static let catalog = "photoCatalog"
@@ -73,6 +83,7 @@ final class WallpaperManager {
             current = try? JSONDecoder().decode(WallpaperItem.self, from: data)
         }
         lastRefresh = defaults.object(forKey: Key.lastRefresh) as? Date
+        bingNextCheck = defaults.object(forKey: Key.bingNextCheck) as? Date
 
         let decoder = JSONDecoder()
         for kind in SourceKind.allCases {
@@ -106,21 +117,31 @@ final class WallpaperManager {
 
     // MARK: - Actions
 
-    /// Switches source and shows its image of the day, fetching it only if it isn't known yet.
+    /// Switches source and shows its image of the day, fetching it only if it isn't known yet. If an
+    /// image is still loading, that happens as soon as it's done.
     func setSource(_ newSource: SourceKind) {
         guard newSource != source else { return }
         source = newSource
         defaults.set(newSource.rawValue, forKey: Key.source)
-        Task { await showToday() }
+        Task {
+            if isLoading { sourceChangedWhileLoading = true } else { await showToday() }
+        }
     }
 
-    /// Fetches the newest image from the active source and applies it.
-    func refresh() async {
+    /// Fetches the newest image from the active source and applies it. The automatic check leaves the
+    /// wallpaper alone when Bing's photo is still the one it set before, so it doesn't replace a photo
+    /// picked in Choose Image for nothing.
+    func refresh(automatically: Bool = false) async {
         await run {
+            // Source can change while this loads, so everything below uses the one it started with.
+            let source = self.source
             let pick: WallpaperItem
-            if self.source == .bing {
+            var nextCheck: Date?
+            if source == .bing {
                 // Always the main photo of the day, even if Next already showed it from another region.
-                pick = try await self.fetchBing().main
+                let stream = try await self.fetchBing()
+                pick = stream.main
+                nextCheck = BingSource.nextCheck(nextSwitch: stream.nextSwitch, now: Date())
             } else {
                 let items = try await self.fetchSpotlightItems()
                 self.queue = items
@@ -128,14 +149,25 @@ final class WallpaperManager {
                 // Spotlight rotates, so prefer something not shown before.
                 pick = items.first { !seen.contains($0.id) } ?? items[0]
             }
-            try await self.show(pick)
-            let now = Date()
-            self.todayItems[self.source] = pick
-            self.todayDates[self.source] = now
-            if let data = try? JSONEncoder().encode(pick) {
-                self.defaults.set(data, forKey: Key.today(self.source))
+            // Source was changed meanwhile: its image loads next, so don't show this one first.
+            guard self.source == source else { return }
+            let isSamePhoto = self.todayItems[source].map { PhotoCatalog.isSamePhoto($0, pick) } ?? false
+            if automatically, source == .bing, isSamePhoto, self.currentFileExists {
+                self.reapply()
+            } else {
+                try await self.show(pick)
             }
-            self.defaults.set(now, forKey: Key.todayDate(self.source))
+            let now = Date()
+            self.todayItems[source] = pick
+            self.todayDates[source] = now
+            if let data = try? JSONEncoder().encode(pick) {
+                self.defaults.set(data, forKey: Key.today(source))
+            }
+            self.defaults.set(now, forKey: Key.todayDate(source))
+            if let nextCheck {
+                self.bingNextCheck = nextCheck
+                self.defaults.set(nextCheck, forKey: Key.bingNextCheck)
+            }
             self.lastRefresh = now
             self.defaults.set(self.lastRefresh, forKey: Key.lastRefresh)
         }
@@ -258,6 +290,12 @@ final class WallpaperManager {
         }
     }
 
+    /// Whether the current image is known and still on disk.
+    private var currentFileExists: Bool {
+        guard let current, let file = try? localFile(for: current) else { return false }
+        return FileManager.default.fileExists(atPath: file.path)
+    }
+
     /// Sets the current image again, e.g. after a display is connected or the Space changes.
     func reapply() {
         guard let current, let file = try? localFile(for: current),
@@ -281,13 +319,14 @@ final class WallpaperManager {
            let file = try? localFile(for: current),
            FileManager.default.fileExists(atPath: file.path) {
             try? apply(file)
+            await refreshIfNewDay()
         } else {
-            await refresh()
+            await refresh(automatically: true)
         }
     }
 
     private func refreshIfNewDay() async {
-        if todayItem == nil { await refresh() }
+        if todayItem == nil { await refresh(automatically: true) }
     }
 
     /// Returns false, without doing the work, if something else is loading.
@@ -295,7 +334,13 @@ final class WallpaperManager {
     private func run(_ work: @escaping () async throws -> Void) async -> Bool {
         guard !isLoading else { return false }
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            isLoading = false
+            if sourceChangedWhileLoading {
+                sourceChangedWhileLoading = false
+                Task { await showToday() }
+            }
+        }
         do {
             try await work()
             lastError = nil
@@ -399,6 +444,8 @@ final class WallpaperManager {
 
     /// Adds a newly shown image after the current position, dropping anything ahead of it.
     private func recordInHistory(_ item: WallpaperItem) {
+        // The history is the active source's; Source may have changed while this image loaded.
+        guard item.source == source else { return }
         if position >= 0, position < history.count, history[position] == item { return }
         if position < history.count - 1 { history.removeSubrange((position + 1)...) }
         history.append(item)

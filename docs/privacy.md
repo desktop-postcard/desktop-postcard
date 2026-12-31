@@ -15,7 +15,7 @@ To find the day's image, the app asks the source you picked in the Source menu:
 
 No ID, no account, and no cookies are sent: the app turns cookies off for every request. The app then downloads the chosen image from Microsoft. Microsoft sees these requests like any web request (your IP address and the time), under the [Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement).
 
-The app checks for a new image when it starts, once a day, after your Mac wakes, and when you choose Today's Image or Try Again.
+The app checks for a new image when it starts, once a day, after your Mac wakes, and when you choose Today's Image or Try Again. For Bing it also checks when your region's next photo is due, and again about every hour while that photo is late.
 
 When you open **Choose Image**, the app asks both Spotlight and Bing for their recent photos in the same way, and downloads a preview of each from Microsoft: a small one from Bing, and the full image once from Spotlight, which has no small ones. Choosing a photo downloads it in full.
 

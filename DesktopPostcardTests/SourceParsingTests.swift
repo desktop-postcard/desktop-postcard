@@ -272,3 +272,84 @@ struct BingRegionTests {
         #expect(BingSource.orderedMarkets(local: "de-DE").first == "de-DE")
     }
 }
+
+@Suite("Region and daily check")
+struct DailyCheckTests {
+    private func date(_ text: String) throws -> Date { try #require(BingSource.switchTime(from: text)) }
+
+    private func feed(_ name: String, starting: String?, wp: Bool = true) throws -> BingSource.Feed {
+        let start = starting.map { "\"fullstartdate\":\"\($0)\"," } ?? ""
+        let json = "{\"images\":[{\"startdate\":\"20260104\",\(start)\"urlbase\":\"/th?id=OHR.\(name)_X1\",\"copyright\":\"Somewhere\",\"wp\":\(wp)},"
+            + "{\"startdate\":\"20260103\",\"urlbase\":\"/th?id=OHR.Older_X1\",\"copyright\":\"Somewhere\"}]}"
+        return try BingSource.parse(Data(json.utf8))
+    }
+
+    @Test func theMarketUsesTheMacsLanguageAndRegion() {
+        #expect(Market.make(preferredLanguages: ["de-DE", "en-DE"], region: "DE").locale == "de-DE")
+        #expect(Market.make(preferredLanguages: ["zh-Hans-CN"], region: "CN").locale == "zh-CN")
+        #expect(Market.make(preferredLanguages: ["ja"], region: "JP") == Market(locale: "ja-JP", country: "JP"))
+        #expect(Market.make(preferredLanguages: [], region: nil) == .unitedStates)
+    }
+
+    @Test func bingsRegionFollowsTheCountryWhateverTheLanguage() {
+        #expect(BingSource.ownMarket(for: Market(locale: "en-DE", country: "DE")) == "de-DE")
+        #expect(BingSource.ownMarket(for: Market(locale: "fr-CA", country: "CA")) == "en-CA")
+        #expect(BingSource.ownMarket(for: .unitedStates) == "en-US")
+        // Not one of the combined regions: its own feed is still asked, and the US gives the daily photo.
+        let newZealand = BingSource.ownMarket(for: Market(locale: "en-NZ", country: "NZ"))
+        #expect(newZealand == "en-NZ")
+        #expect(BingSource.mainMarket(local: newZealand) == "en-US")
+    }
+
+    @Test func readsWhenTheNextPhotoIsDue() throws {
+        let start = try date("202601040800")
+        #expect(start == Date(timeIntervalSince1970: 1_767_513_600))
+        #expect(try feed("New", starting: "202601040800").nextSwitch == start.addingTimeInterval(86_400))
+        // A photo that isn't allowed as wallpaper is skipped, but the switch happens all the same.
+        #expect(try feed("New", starting: "202601040800", wp: false).nextSwitch == start.addingTimeInterval(86_400))
+        #expect(try feed("New", starting: nil).nextSwitch == nil)
+        #expect(BingSource.switchTime(from: "20260104") == nil)
+        #expect(BingSource.switchTime(from: "2026-01-04T0") == nil)
+    }
+
+    @Test func theDailyPhotosOwnRegionDecidesWhenItIsDue() throws {
+        let feeds = [
+            "en-US": try feed("American", starting: "202601040800"),
+            "de-DE": try feed("German", starting: "202601032300"),
+        ]
+        let german = try #require(BingSource.combine(feeds, local: "de-DE"))
+        #expect(german.main.id == "German")
+        #expect(german.nextSwitch == (try date("202601042300")))
+        let newZealand = try #require(BingSource.combine(feeds, local: "en-NZ"))
+        #expect(newZealand.main.id == "American")
+        #expect(newZealand.nextSwitch == (try date("202601050800")))
+        // When the Mac's own region didn't answer, the US photo stands in and is checked again soon.
+        let standIn = try #require(BingSource.combine(["en-US": try feed("American", starting: "202601040800")], local: "de-DE"))
+        #expect(standIn.main.id == "American")
+        #expect(standIn.nextSwitch == .distantPast)
+    }
+
+    @Test func checksAgainAtTheSwitchOrAnHourLaterWhenBingIsLate() throws {
+        // 08:00 in Germany, an hour before the US photo switches: yesterday's photo must not last all day.
+        let early = try date("202601040700")
+        let due = try date("202601040800")
+        #expect(BingSource.nextCheck(nextSwitch: due, now: early) == due)
+        #expect(BingSource.nextCheck(nextSwitch: due, now: due) == due.addingTimeInterval(3_600))
+        #expect(BingSource.nextCheck(nextSwitch: .distantPast, now: early) == early.addingTimeInterval(3_600))
+        #expect(BingSource.nextCheck(nextSwitch: nil, now: early) == .distantFuture)
+    }
+
+    @Test func learnMoreOnlyOpensSecureWebLinks() throws {
+        func item(_ link: String?) throws -> WallpaperItem {
+            WallpaperItem(id: "x", source: .bing, title: "", caption: "", copyright: "",
+                          imageURL: try #require(URL(string: "https://example.com/x.jpg")),
+                          infoURL: link.flatMap { URL(string: $0) })
+        }
+        #expect(try item("https://www.bing.com/search?q=x").learnMoreURL != nil)
+        #expect(try item("HTTPS://www.bing.com").learnMoreURL != nil)
+        for link in ["file:///Applications/Calculator.app", "http://example.com", "microsoft-edge:https://example.com", "x-apple.systempreferences:", "example.com"] {
+            #expect(try item(link).learnMoreURL == nil)
+        }
+        #expect(try item(nil).learnMoreURL == nil)
+    }
+}
