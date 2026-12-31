@@ -156,6 +156,20 @@ shot closed
 check "the Dock icon goes away after closing" 'wait_for 10 "[ \"\$(app_type)\" = UIElement ]"'
 echo "      app type: $(app_type)"
 
+# --- About ---------------------------------------------------------------------------------------
+
+ui "click menu bar item 1 of menu bar 2" &
+sleep 2
+ui "click menu item \"About\" of menu 1 of menu bar item 1 of menu bar 2"
+wait 2>/dev/null
+about_text() { "$AX_TEXT" "$PROCESS" --all 2>/dev/null; }
+check "About shows the version" 'wait_for 10 "about_text | grep -q \"Version \""'
+check "About links to the user guide and the privacy policy" 'about_text | grep -q "User Guide" && about_text | grep -q "Privacy Policy"'
+shot about
+ui "set frontmost to true"
+ui "keystroke \"w\" using command down"
+sleep 2
+
 # --- Opening again -------------------------------------------------------------------------------
 
 if open_picker; then pass "the window opens again"; else fail "the window opens again"; fi

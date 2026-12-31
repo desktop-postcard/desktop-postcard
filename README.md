@@ -17,7 +17,7 @@ A macOS menu bar app that sets your desktop wallpaper, on every display, to the 
 - Previews are small copies kept on the Mac. Bing sends small previews; Spotlight only has full-size images, so each Spotlight photo is downloaded once (about 2 MB) to make its preview.
 - Images are 4K (3840 × 2160). If your region isn't available, it falls back to US images.
 - macOS only lets apps set the wallpaper for the visible Space, so the app sets it again when you switch Spaces, and macOS turns off "Show on all Spaces" for that display.
-- **About** shows the version and build number, like "Version 2.0.0 (3)".
+- **About** shows the version and build number, like "Version 2.0.0 (3)", with links to the user guide and the privacy policy.
 - Updates itself: once a day it checks desktoppostcard.com for a new version and offers to install it. **Check for Updates** is in the menu. Only the IP address and the app name reach the update server: no ID and no system details. To update itself the app must be in your Applications folder; if it isn't, **Check for Updates** explains how to move it.
 - Not affiliated with Microsoft. Spotlight images come from an undocumented Microsoft service that may change.
 
@@ -84,6 +84,10 @@ npm ci
 node scripts/build-site.mjs _site 0.1.0
 npx http-server _site
 ```
+
+## Privacy
+
+Desktop Postcard collects nothing about you: no account, no analytics, no ads. It goes online only for the photos (Microsoft's Spotlight and Bing services) and for its own updates. The [privacy policy](docs/privacy.md) has the details.
 
 ## Help and contributing
 

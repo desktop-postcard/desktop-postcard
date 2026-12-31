@@ -86,7 +86,7 @@ struct MenuContent: View {
 }
 
 /// The system About window, like Cutout's: icon, "Desktop Postcard" and "Version x.y.z",
-/// with no build number in parentheses and no copyright line.
+/// then links to the guide and the privacy policy, and no copyright line.
 @MainActor
 private func showAbout() {
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -94,9 +94,27 @@ private func showAbout() {
     let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     NSApplication.shared.activate()
     NSApplication.shared.orderFrontStandardAboutPanel(options: [
+        .credits: aboutLinks(),
         .applicationName: "Desktop Postcard",
         .applicationVersion: version,
         .version: build,
         NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "",
     ])
+}
+
+/// "User Guide" and "Privacy Policy", centered on lines of their own; the About window opens them in the browser.
+private func aboutLinks() -> NSAttributedString {
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    paragraph.paragraphSpacing = 4
+    let links = [("User Guide", "https://desktoppostcard.com/guide/"),
+                 ("Privacy Policy", "https://desktoppostcard.com/privacy/")]
+    let text = NSMutableAttributedString()
+    for (title, address) in links {
+        if text.length > 0 { text.append(NSAttributedString(string: "\n")) }
+        text.append(NSAttributedString(string: title, attributes: [.link: address]))
+    }
+    text.addAttributes([.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .paragraphStyle: paragraph],
+                       range: NSRange(location: 0, length: text.length))
+    return text
 }

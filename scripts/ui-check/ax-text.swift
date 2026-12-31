@@ -1,6 +1,7 @@
 // Prints every piece of text macOS's accessibility reports inside one window of an app, one per
 // line. AppleScript's "entire contents" doesn't reach inside SwiftUI grids; this walks the tree.
 // Usage: ax-text <process name> <window title>
+//        ax-text <process name> --all      the text in all of its windows (About has no title)
 //        ax-text <process name> --policy   prints "Foreground" (Dock icon) or "UIElement" (menu bar only)
 import AppKit
 import ApplicationServices
@@ -38,6 +39,6 @@ func walk(_ element: AXUIElement, depth: Int) {
 
 let root = AXUIElementCreateApplication(app.processIdentifier)
 for window in attribute(root, kAXWindowsAttribute) as? [AXUIElement] ?? []
-where attribute(window, kAXTitleAttribute) as? String == args[2] {
+where args[2] == "--all" || attribute(window, kAXTitleAttribute) as? String == args[2] {
     walk(window, depth: 0)
 }

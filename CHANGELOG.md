@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- About links to the user guide and the privacy policy.
+
 ## 2.2.2
 
 - Bing: the daily image is your region's photo whatever language your Mac is in. Macs in Germany, France or Japan, for example, got the US photo before. Its title and caption are in the region's language.
