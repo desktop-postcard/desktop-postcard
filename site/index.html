@@ -81,6 +81,7 @@
   .btn.ghost:hover { background: var(--hover); }
   .btn.small { height: 34px; padding: 0 14px; font-size: 14px; }
   .btn svg { width: 17px; height: 17px; }
+  .btn > span { text-box: trim-both cap alphabetic; } /* centers the capitals, not the font box (Segoe UI's sit low); browsers without it keep the box centering */
 
   /* hero */
   .hero { padding: 88px 0 40px; text-align: center; position: relative; overflow: hidden; }
@@ -241,7 +242,7 @@
       <a href="https://github.com/desktop-postcard/desktop-postcard">GitHub</a>
     </nav>
     <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme"></button>
-    <a class="btn primary small" href="#get">Download</a>
+    <a class="btn primary small" href="#get"><span>Download</span></a>
   </div>
 </header>
 
@@ -251,7 +252,7 @@
       <h1>A new view on your Mac every day</h1>
       <p class="lede">Desktop Postcard sets the daily Windows Spotlight or Bing photo as your wallpaper, on every display. It lives in the menu bar and stays out of the way.</p>
       <div class="cta" id="get">
-        <div class="get"><button class="btn primary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="getMenu" id="getBtn">Download<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="get"><button class="btn primary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="getMenu" id="getBtn"><span>Download</span><svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
           <div class="get-menu" role="menu" id="getMenu" aria-labelledby="getBtn" hidden>
             <a role="menuitem" href="https://github.com/desktop-postcard/desktop-postcard/releases/download/v__VERSION__/DesktopPostcard-__VERSION__.dmg">Download for Apple Silicon<small>Macs with M1 or later</small></a>
             <div class="group" role="none">
