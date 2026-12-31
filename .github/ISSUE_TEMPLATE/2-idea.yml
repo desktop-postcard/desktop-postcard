@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Desktop Postcard is deliberately small: a menu bar app with a short menu. [CONTRIBUTING.md](https://github.com/desktop-postcard/desktop-postcard/blob/main/CONTRIBUTING.md) says why, and how an agreed idea can become a pull request.
+        Desktop Postcard keeps to one job: a nice image on your desktop every day, from a short menu. [CONTRIBUTING.md](https://github.com/desktop-postcard/desktop-postcard/blob/main/CONTRIBUTING.md) says why, and how an agreed idea can become a pull request.
   - type: textarea
     id: problem
     attributes:

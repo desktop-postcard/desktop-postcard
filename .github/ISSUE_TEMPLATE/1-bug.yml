@@ -6,8 +6,8 @@ body:
     id: version
     attributes:
       label: Desktop Postcard version
-      description: Select the app in Finder, then File → Get Info.
-      placeholder: "1.0.0"
+      description: Choose About in the Desktop Postcard menu.
+      placeholder: "2.2.2 (12)"
     validations:
       required: true
   - type: input
@@ -39,7 +39,7 @@ body:
       label: What happened
       description: What you did, what you expected, and what happened instead. Steps that make it happen again help most.
       placeholder: |
-        1. Chose Next Image
+        1. Chose a photo in Choose Image
         2. Switched to another Space
         Expected: ...
         Instead: ...

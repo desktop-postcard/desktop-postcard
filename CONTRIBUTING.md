@@ -6,7 +6,7 @@ Thanks for helping. Bug reports and ideas are welcome as issues, and GitHub Issu
 
 Open an issue and include:
 
-- The Desktop Postcard version (select the app in Finder, then File → Get Info) and your macOS version.
+- The Desktop Postcard version (choose About in its menu) and your macOS version.
 - The source you use (Spotlight or Bing) and how many displays are connected.
 - What you did, what you expected, and what happened instead.
 
@@ -16,7 +16,7 @@ Security problems are the exception: report them privately, as [SECURITY.md](SEC
 
 Open an issue that describes the problem you ran into, not just the feature you'd like. That makes it easier to find the simplest fix.
 
-Desktop Postcard is deliberately small: a menu bar app with a short menu that puts a nice image on your desktop every day and otherwise stays out of the way. Ideas that add many options or a window full of settings may be turned down for that reason.
+Desktop Postcard keeps to one job: a menu bar app with a short menu that puts a nice image on your desktop every day and otherwise stays out of the way. Ideas that add many options or a window full of settings may be turned down for that reason.
 
 ## Sending a pull request
 
@@ -29,8 +29,8 @@ Once an issue says the change is welcome:
 
 A few conventions:
 
-- **Code**: Swift and SwiftUI, macOS 15 or later, no third-party packages. The Xcode project is generated from `project.yml` by XcodeGen and isn't committed, so change `project.yml` rather than the project.
-- **Wording in the app**: short and plain, no em dashes, no ellipses in menu items.
+- **Code**: Swift and SwiftUI, macOS 15 or later. The only third-party package is Sparkle, for updates; please ask in the issue before adding another. The Xcode project is generated from `project.yml` by XcodeGen and isn't committed, so change `project.yml` rather than the project.
+- **Wording in the app**: short and plain, no em dashes. A menu item gets an ellipsis (…) only when it needs another step from you, like **Choose Image…**.
 - **Privacy**: commits and files must not contain personal details, such as your local paths, user name, employer or email (use your GitHub noreply address for commits).
 
 ## License

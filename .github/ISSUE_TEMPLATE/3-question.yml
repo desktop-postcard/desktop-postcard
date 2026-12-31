@@ -1,0 +1,39 @@
+name: Question
+description: Ask how something works
+title: "Question: "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many answers are already in the [user guide](https://desktoppostcard.com/guide/). For example:
+        - [Sources](https://desktoppostcard.com/guide/#sources): where the photos come from, and which one you get
+        - [Choose Image](https://desktoppostcard.com/guide/#choose-image): picking a photo from the last two weeks
+        - [Spaces and displays](https://desktoppostcard.com/guide/#spaces-and-displays): why "Show on all Spaces" turns off
+        - [Troubleshooting](https://desktoppostcard.com/guide/#troubleshooting): when an image doesn't load or change
+  - type: checkboxes
+    id: guide
+    attributes:
+      label: The user guide
+      options:
+        - label: I looked in the user guide and didn't find an answer.
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What would you like to know? If it's about something on screen, say what you did and where you got stuck.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Optional. Choose About in the Desktop Postcard menu.
+      placeholder: "2.2.2 (12)"
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Optional. Apple menu → About This Mac.
+      placeholder: "15.5, 26.1, etc."
