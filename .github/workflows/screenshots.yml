@@ -38,9 +38,11 @@ jobs:
           sudo xcode-select -s "$x"
           xcodebuild -version
 
+      - name: Install XcodeGen
+        run: bash scripts/install-xcodegen.sh
+
       - name: Build
         run: |
-          brew install xcodegen
           xcodegen generate
           xcodebuild -project DesktopPostcard.xcodeproj -scheme DesktopPostcard \
             -configuration Release -derivedDataPath build \
