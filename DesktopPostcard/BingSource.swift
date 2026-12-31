@@ -216,11 +216,16 @@ enum BingSource {
 
     // MARK: - The daily check
 
+    /// How many times a day the app asks again for a photo that is late.
+    static let lateCheckLimit = 5
+
     /// When to ask Bing again after a check at `now`: at the region's next switch, or in an hour if that
-    /// has passed and Bing still answers with the old photo. Without a switch time, only on the next day.
-    static func nextCheck(nextSwitch: Date?, now: Date) -> Date {
+    /// has passed and Bing still answers with the old photo. After `lateCheckLimit` of those, or without
+    /// a switch time, only on the next day, so a region that stops updating isn't asked every hour for good.
+    static func nextCheck(nextSwitch: Date?, now: Date, lateChecks: Int) -> Date {
         guard let nextSwitch else { return .distantFuture }
-        return nextSwitch > now ? nextSwitch : now.addingTimeInterval(60 * 60)
+        if nextSwitch > now { return nextSwitch }
+        return lateChecks < lateCheckLimit ? now.addingTimeInterval(60 * 60) : .distantFuture
     }
 
     // MARK: - Combining
