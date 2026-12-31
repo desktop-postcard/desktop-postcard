@@ -69,6 +69,7 @@ if (-not $runId) { throw 'Release workflow run did not start.' }
 # Stops waiting once the release is published: Homebrew and the update feed can take hours to get a Mac.
 $told = $false
 $failures = 0
+$ended = 0
 $published = $false
 while ($true) {
     $run = gh run view $runId --json status,conclusion,url 2>$null | ConvertFrom-Json
@@ -78,9 +79,12 @@ while ($true) {
         continue
     }
     $failures = 0
-    gh release view $tag --json tagName 2>$null | Out-Null
-    $published = $LASTEXITCODE -eq 0
-    if ($published -or $run.status -eq 'completed') { break }
+    # GitHub makes the release as a draft, uploads the files, then publishes it, so a draft doesn't count yet.
+    $release = gh release view $tag --json isDraft 2>$null | ConvertFrom-Json
+    $published = $null -ne $release -and -not $release.isDraft
+    if ($published) { break }
+    # Asked a few more times once the run has ended, in case GitHub didn't answer.
+    if ($run.status -eq 'completed' -and ++$ended -ge 4) { break }
     if ($run.status -eq 'waiting' -and -not $told) {
         $told = $true
         $environment = gh api 'repos/{owner}/{repo}/environments/release' --jq '.id'
@@ -91,7 +95,10 @@ while ($true) {
     Start-Sleep -Seconds 15
 }
 if (-not $published) { throw "$tag isn't published, the Release workflow ended with '$($run.conclusion)': $($run.url)" }
-if ($run.conclusion -ne 'success') {
+if ($run.status -ne 'completed') {
+    Write-Host "$tag is published. Homebrew and the update feed are still on their way: $($run.url)"
+}
+elseif ($run.conclusion -ne 'success') {
     # A job "cancelled" without any steps got no free Mac from GitHub.
     Write-Warning "$tag is published. Check that Homebrew and the update feed finish too: $($run.url). If one fails: gh run rerun $runId --failed"
 }

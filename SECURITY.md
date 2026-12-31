@@ -23,7 +23,7 @@ Only the latest release gets fixes. Updating to it is the way to get them.
 The app and the disk image are signed with an Apple Developer ID and notarized by Apple, so macOS checks them when they open. To check the app yourself, run this in Terminal; it should say `accepted` and `source=Notarized Developer ID`:
 
 ```bash
-spctl -a -vv "/Applications/Desktop Postcard.app"
+spctl -a -v "/Applications/Desktop Postcard.app"
 ```
 
 There are also two ways to check that a download is the file the release workflow built. Put the version you downloaded in place of `2.2.3`.
