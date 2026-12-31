@@ -25,6 +25,8 @@ enum BingSource {
     struct Feed: Sendable {
         let images: [Image]
         let withheld: Set<String>
+        /// When the region is due to switch to its next photo: a day after its newest one started.
+        var nextSwitch: Date?
 
         var items: [WallpaperItem] { images.map(\.item) }
     }
@@ -39,6 +41,8 @@ enum BingSource {
         let items: [WallpaperItem]
         /// Names of photos any region marks as not for wallpaper.
         let withheld: Set<String>
+        /// When the region `main` comes from is due to switch to its next photo, if Bing said.
+        var nextSwitch: Date?
     }
 
     /// Skip images Bing marks as not for wallpaper (the feed's `wp: false`), in every region.
@@ -47,6 +51,8 @@ enum BingSource {
     private struct Archive: Decodable {
         struct Image: Decodable {
             let startdate: String
+            /// When the region switched to it, in UTC, like "202601020800".
+            let fullstartdate: String?
             let urlbase: String
             let copyright: String
             let copyrightlink: String?
@@ -68,9 +74,10 @@ enum BingSource {
     /// Fetches every region in `markets` plus the Mac's own at the same time and combines them.
     /// A region that fails, or is still loading `gracePeriod` after the main region answered, is
     /// left out; it only fails as a whole if no region answers.
-    static func fetchStream(local: Market = .current) async throws -> Stream {
-        let wanted = orderedMarkets(local: local.locale)
-        let main = mainMarket(local: local.locale)
+    static func fetchStream(local market: Market = .current) async throws -> Stream {
+        let local = ownMarket(for: market)
+        let wanted = orderedMarkets(local: local)
+        let main = mainMarket(local: local)
         var feeds: [String: Feed] = [:]
         var firstError: Error?
 
@@ -115,7 +122,7 @@ enum BingSource {
                 }
             }
         }
-        if let stream = combine(feeds, local: local.locale) { return stream }
+        if let stream = combine(feeds, local: local) { return stream }
         throw firstError ?? WallpaperError.noImages
     }
 
@@ -169,7 +176,20 @@ enum BingSource {
                 infoURL: image.copyrightlink.flatMap { URL(string: $0) }
             )))
         }
-        return Feed(images: images, withheld: withheld)
+        // The newest image's, even if it's withheld: the switch happens all the same.
+        let nextSwitch = archive.images.first?.fullstartdate
+            .flatMap(switchTime(from:))?.addingTimeInterval(24 * 60 * 60)
+        return Feed(images: images, withheld: withheld, nextSwitch: nextSwitch)
+    }
+
+    /// Reads a time like "202601020800" (UTC).
+    static func switchTime(from text: String) -> Date? {
+        guard text.count == 12, text.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyyMMddHHmm"
+        return formatter.date(from: text)
     }
 
     /// A photo's own title, or nil when there is none. Bing's worldwide feed (en-AU, and any region
@@ -194,7 +214,22 @@ enum BingSource {
         imageName(in: item.imageURL.absoluteString) ?? item.id
     }
 
+    // MARK: - The daily check
+
+    /// When to ask Bing again after a check at `now`: at the region's next switch, or in an hour if that
+    /// has passed and Bing still answers with the old photo. Without a switch time, only on the next day.
+    static func nextCheck(nextSwitch: Date?, now: Date) -> Date {
+        guard let nextSwitch else { return .distantFuture }
+        return nextSwitch > now ? nextSwitch : now.addingTimeInterval(60 * 60)
+    }
+
     // MARK: - Combining
+
+    /// The region that counts as the Mac's own: the one in `markets` for its country, whatever language
+    /// the Mac uses, otherwise its own language and region.
+    static func ownMarket(for market: Market) -> String {
+        markets.first { $0.hasSuffix("-\(market.country)") } ?? market.locale
+    }
 
     /// The Mac's own region, then the US, then the rest of `markets`, each once.
     static func orderedMarkets(local: String) -> [String] {
@@ -238,8 +273,14 @@ enum BingSource {
             else { return nil }
             return entries[name]?.item
         }
-        let main = newest(mainMarket(local: local)) ?? newest(Market.unitedStates.locale) ?? items[0]
-        return Stream(main: main, items: items, withheld: withheld)
+        let mainMarket = mainMarket(local: local)
+        if let main = newest(mainMarket) {
+            return Stream(main: main, items: items, withheld: withheld, nextSwitch: feeds[mainMarket]?.nextSwitch)
+        }
+        // That region didn't answer, so another one's photo stands in. A switch time in the past makes the
+        // app look for the right photo again in an hour (see `nextCheck`).
+        let standIn = newest(Market.unitedStates.locale) ?? items[0]
+        return Stream(main: standIn, items: items, withheld: withheld, nextSwitch: .distantPast)
     }
 
     /// The region whose newest photo is the photo of the day: the Mac's own if it's one of

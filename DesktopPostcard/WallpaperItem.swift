@@ -24,6 +24,12 @@ struct WallpaperItem: Codable, Identifiable, Equatable, Sendable {
     let copyright: String
     let imageURL: URL
     let infoURL: URL?
+
+    /// What Learn More opens: only a secure web link, since the link comes from the image service.
+    /// Checked here rather than when reading the response, so it covers images saved earlier too.
+    var learnMoreURL: URL? {
+        infoURL?.scheme?.lowercased() == "https" ? infoURL : nil
+    }
 }
 
 enum WallpaperError: LocalizedError {
@@ -68,8 +74,15 @@ struct Market: Equatable {
     static let unitedStates = Market(locale: "en-US", country: "US")
 
     static var current: Market {
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
-        let country = Locale.current.region?.identifier ?? "US"
+        make(preferredLanguages: Locale.preferredLanguages, region: Locale.current.region?.identifier)
+    }
+
+    /// The Mac's first language with its region. The language can't come from `Locale.current`: that is
+    /// always English here, because the app itself is only in English ("en_DE" on a German Mac).
+    static func make(preferredLanguages: [String], region: String?) -> Market {
+        let language = preferredLanguages.first
+            .flatMap { Locale.Language(identifier: $0).languageCode?.identifier } ?? "en"
+        let country = region ?? "US"
         return Market(locale: "\(language)-\(country)", country: country)
     }
 }
