@@ -26,18 +26,18 @@ The app and the disk image are signed with an Apple Developer ID and notarized b
 spctl -a -vv "/Applications/Desktop Postcard.app"
 ```
 
-There are also two ways to check that a download is the file the release workflow built. Put the version you downloaded in place of `2.2.1`.
+There are also two ways to check that a download is the file the release workflow built. Put the version you downloaded in place of `2.2.3`.
 
 **Checksum.** Each release lists the SHA-256 checksums of its disk image and zip in `SHA256SUMS.txt`. Compute your download's checksum and compare it with the line for that file:
 
 ```bash
-shasum -a 256 DesktopPostcard-2.2.1.dmg
+shasum -a 256 DesktopPostcard-2.2.3.dmg
 ```
 
 **Build provenance.** Both files also come with a signed record from GitHub that they were built by this repository's release workflow. With the [GitHub CLI](https://cli.github.com/) installed, check a file with:
 
 ```bash
-gh attestation verify DesktopPostcard-2.2.1.dmg --repo desktop-postcard/desktop-postcard
+gh attestation verify DesktopPostcard-2.2.3.dmg --repo desktop-postcard/desktop-postcard
 ```
 
 ## How Desktop Postcard limits the damage

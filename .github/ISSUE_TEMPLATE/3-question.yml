@@ -30,7 +30,7 @@ body:
     attributes:
       label: Version
       description: Optional. Choose About in the Desktop Postcard menu.
-      placeholder: "2.2.2 (12)"
+      placeholder: "2.2.3 (14)"
   - type: input
     id: macos
     attributes:

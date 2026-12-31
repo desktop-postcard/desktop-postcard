@@ -7,7 +7,7 @@ body:
     attributes:
       label: Desktop Postcard version
       description: Choose About in the Desktop Postcard menu.
-      placeholder: "2.2.2 (12)"
+      placeholder: "2.2.3 (14)"
     validations:
       required: true
   - type: input
