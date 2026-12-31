@@ -333,10 +333,13 @@ struct DailyCheckTests {
         // 08:00 in Germany, an hour before the US photo switches: yesterday's photo must not last all day.
         let early = try date("202601040700")
         let due = try date("202601040800")
-        #expect(BingSource.nextCheck(nextSwitch: due, now: early) == due)
-        #expect(BingSource.nextCheck(nextSwitch: due, now: due) == due.addingTimeInterval(3_600))
-        #expect(BingSource.nextCheck(nextSwitch: .distantPast, now: early) == early.addingTimeInterval(3_600))
-        #expect(BingSource.nextCheck(nextSwitch: nil, now: early) == .distantFuture)
+        #expect(BingSource.nextCheck(nextSwitch: due, now: early, lateChecks: 0) == due)
+        #expect(BingSource.nextCheck(nextSwitch: due, now: due, lateChecks: 0) == due.addingTimeInterval(3_600))
+        #expect(BingSource.nextCheck(nextSwitch: .distantPast, now: early, lateChecks: 4) == early.addingTimeInterval(3_600))
+        // Five late answers in a day are enough: then it waits for the next day, or for a new photo.
+        #expect(BingSource.nextCheck(nextSwitch: .distantPast, now: early, lateChecks: 5) == .distantFuture)
+        #expect(BingSource.nextCheck(nextSwitch: due, now: early, lateChecks: 5) == due)
+        #expect(BingSource.nextCheck(nextSwitch: nil, now: early, lateChecks: 0) == .distantFuture)
     }
 
     @Test func learnMoreOnlyOpensSecureWebLinks() throws {

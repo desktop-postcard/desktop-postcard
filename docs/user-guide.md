@@ -47,7 +47,7 @@ The shortcuts work while the menu is open.
 **Source** decides where the daily image comes from. **Choose Image** always shows photos from both.
 
 - **Windows Spotlight:** the photos from the Windows lock screen.
-- **Bing:** Bing's image of the day. Desktop Postcard combines the photos of 12 Bing regions into one stream with no repeats, about two new photos a day. The daily image is your region's photo of the day if your Mac is set to one of the 12, otherwise the US one; the other regions' photos are in Choose Image. Each photo's title and caption stay in its region's language.
+- **Bing:** Bing's image of the day. Desktop Postcard combines the photos of 12 Bing regions into one stream with no repeats, about two new photos a day. The daily image is your region's photo of the day if your Mac is set to one of the 12, otherwise the US one; the other regions' photos are in Choose Image. Each photo's title and caption stay in its region's language. The daily image changes when Bing switches to the new photo, which can be during your day: the US photo, for example, changes at midnight Pacific time.
 
 Bing marks each photo as allowed as wallpaper or not. Desktop Postcard skips the ones that aren't (this is rare) and shows the newest one that is.
 

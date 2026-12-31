@@ -32,6 +32,8 @@ final class WallpaperManager {
     private var todayDates: [SourceKind: Date] = [:]
     /// When Bing's next photo is due, which is rarely at the Mac's own midnight.
     private var bingNextCheck: Date?
+    /// How many of today's checks found that photo late.
+    private var bingLateChecks = 0
     private static let historyLimit = 50
 
     private var history: [WallpaperItem] {
@@ -141,7 +143,10 @@ final class WallpaperManager {
                 // Always the main photo of the day, even if Next already showed it from another region.
                 let stream = try await self.fetchBing()
                 pick = stream.main
-                nextCheck = BingSource.nextCheck(nextSwitch: stream.nextSwitch, now: Date())
+                let now = Date()
+                if !self.isToday(self.todayDates[.bing]) { self.bingLateChecks = 0 }
+                nextCheck = BingSource.nextCheck(nextSwitch: stream.nextSwitch, now: now, lateChecks: self.bingLateChecks)
+                if let due = stream.nextSwitch, due <= now { self.bingLateChecks += 1 } else { self.bingLateChecks = 0 }
             } else {
                 let items = try await self.fetchSpotlightItems()
                 self.queue = items

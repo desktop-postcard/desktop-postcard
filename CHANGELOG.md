@@ -2,8 +2,8 @@
 
 ## 2.2.2
 
-- Bing: the daily image is your region's photo on Macs set to other languages too, such as German, French or Japanese. They got the US photo before.
-- Bing: yesterday's photo no longer stays all day when the app checks before Bing has switched to the new one.
+- Bing: the daily image is your region's photo whatever language your Mac is in. Macs in Germany, France or Japan, for example, got the US photo before. Its title and caption are in the region's language.
+- Bing: yesterday's photo no longer stays all day when the app checks before Bing has switched to the new one. The daily image now changes when Bing's does, which can be during your day.
 - Spotlight: titles and captions come in your Mac's language where Microsoft has them.
 - Switching Source while an image loads no longer saves it under the wrong source.
 - Learn More only opens secure web links.
