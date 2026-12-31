@@ -21,6 +21,8 @@ permissions:
 
 jobs:
   release:
+    # Holds the signing secrets, for v* tags, main and claude/* branches only (see CLAUDE.md, Releases).
+    environment: signing
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:

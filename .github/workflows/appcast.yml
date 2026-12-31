@@ -22,6 +22,8 @@ env:
 
 jobs:
   appcast:
+    # Holds SPARKLE_PRIVATE_KEY. Not for pull requests: the environment refuses them, and the real key check is skipped.
+    environment: ${{ github.event_name != 'pull_request' && 'signing' || '' }}
     runs-on: xcode-27
     timeout-minutes: 10
     steps:

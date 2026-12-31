@@ -22,6 +22,7 @@ jobs:
   update-test:
     # Dependabot's runs don't get the certificate secrets, so they could only fail.
     if: github.actor != 'dependabot[bot]'
+    environment: signing # holds the certificate secrets
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
