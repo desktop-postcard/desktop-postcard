@@ -13,11 +13,10 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Each job asks for what it needs. The one that builds and signs runs the build tools next to the
+# certificate, so it can only read the repository; publishing is a job of its own that runs none of them.
 permissions:
-  contents: write
-  id-token: write      # build provenance attestations
-  attestations: write
-  actions: write # the update feed job rebuilds the website
+  contents: read
 
 jobs:
   release:
@@ -29,6 +28,8 @@ jobs:
       APP: build/Build/Products/Release/Desktop Postcard.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The app icon is an Icon Composer file (DesktopPostcard/AppIcon.icon): compiling it needs Xcode 26 or newer
       # (its icon compiler crashes on macOS 15). CI builds with the newest Xcode, on the xcode-27 runner.
@@ -62,10 +63,12 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Install XcodeGen
+        run: bash scripts/install-xcodegen.sh
+
       # Built ad-hoc and signed afterwards, so xcodebuild never sees the certificate or Team ID.
       - name: Build
         run: |
-          brew install xcodegen
           xcodegen generate
           xcodebuild -project DesktopPostcard.xcodeproj -scheme DesktopPostcard \
             -configuration Release -derivedDataPath build \
@@ -257,22 +260,53 @@ jobs:
           shasum -a 256 "$DMG" "$ZIP" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # Manual runs: attach the signed files to the run for one day, publish nothing.
-      - name: Attach test build
-        if: github.event_name == 'workflow_dispatch'
+      # Kept on the run for one day: what the publish job releases, or, when run by hand, the test build.
+      - name: Attach the signed files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: DesktopPostcard-signed-test
+          name: ${{ github.event_name == 'push' && 'DesktopPostcard-signed' || 'DesktopPostcard-signed-test' }}
           path: |
             ${{ env.DMG }}
             ${{ env.ZIP }}
             SHA256SUMS.txt
           retention-days: 1
 
+      - name: Remove signing keychain and key
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" > /dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/notary.json"
+
+  # For tag pushes only. Runs no build tools and never sees the certificate.
+  publish:
+    needs: release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the release
+      id-token: write # build provenance attestations
+      attestations: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      DMG: DesktopPostcard-${{ needs.release.outputs.version }}.dmg
+      ZIP: DesktopPostcard-${{ needs.release.outputs.version }}.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: DesktopPostcard-signed
+
+      - name: Check the files
+        run: sha256sum -c SHA256SUMS.txt
+
       # GitHub only offers attestations for private repos on Enterprise Cloud,
       # so this step is skipped until the repo is public.
       - name: Attest build provenance
-        if: github.event_name == 'push' && !github.event.repository.private
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
@@ -280,7 +314,6 @@ jobs:
             ${{ env.ZIP }}
 
       - name: Publish release
-        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -293,16 +326,10 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "$DMG" "$ZIP" SHA256SUMS.txt \
             --title "Desktop Postcard $VERSION" --notes-file notes.md
 
-      - name: Remove signing keychain and key
-        if: always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" > /dev/null 2>&1 || true
-          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/notary.json"
-
   # Then Homebrew (channels.yml), for tag pushes only: the yes to a release covers it. Skipped
   # while the repo is private: the cask would point at a download only the owner can open.
   channels:
-    needs: release
+    needs: publish
     if: github.event_name == 'push' && !github.event.repository.private
     uses: ./.github/workflows/channels.yml
     secrets: inherit
@@ -313,7 +340,7 @@ jobs:
 
   # And the Sparkle update feed (appcast.yml), also for tag pushes only.
   appcast:
-    needs: release
+    needs: [release, publish]
     if: github.event_name == 'push'
     uses: ./.github/workflows/appcast.yml
     secrets: inherit

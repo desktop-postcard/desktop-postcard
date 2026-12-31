@@ -37,9 +37,11 @@ jobs:
           sudo xcode-select -s "$x"
           xcodebuild -version
 
+      - name: Install XcodeGen
+        run: bash scripts/install-xcodegen.sh
+
       - name: Generate Xcode project
         run: |
-          brew install xcodegen
           xcodegen generate
 
       - name: Run the tests

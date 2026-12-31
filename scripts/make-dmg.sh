@@ -5,15 +5,13 @@
 #
 #   scripts/make-dmg.sh "<path>/Desktop Postcard.app" DesktopPostcard-<version>.dmg
 #
-# Needs macOS and Python 3.11 or later. dmgbuild (pinned below) is installed into a temporary
+# Needs macOS and Python 3.11 or later. dmgbuild (pinned in dmg/requirements.txt) is installed into a temporary
 # virtual environment; it writes Finder's window layout directly, so no Finder scripting is
 # needed on CI runners.
 #
 # Packaging only. Signing the app happens before this script, and signing, notarizing and
 # stapling the DMG happen after it (release.yml).
 set -euo pipefail
-
-DMGBUILD_VERSION=2.0.0
 
 if [ $# -ne 2 ]; then
   echo "usage: $0 <app path> <output .dmg>" >&2
@@ -31,7 +29,8 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 python3 -m venv "$WORK/venv"
-"$WORK/venv/bin/pip" install --quiet --disable-pip-version-check "dmgbuild==$DMGBUILD_VERSION"
+"$WORK/venv/bin/pip" install --quiet --disable-pip-version-check \
+  --require-hashes --only-binary :all: -r "$HERE/dmg/requirements.txt"
 
 swift "$HERE/dmg/background.swift" "$WORK"
 
